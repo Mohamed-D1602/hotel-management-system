@@ -11,7 +11,9 @@ properties can be managed from one installation. The first brand configured is
 
 | URL | Who it's for |
 |---|---|
-| `/` | **Guests** — public booking website: browse both hotels, check live availability, and book online. Bookings appear instantly at the front desk. |
+| `/` | **Marketing home page** — Kanon Hotels showcase: both hotels, rate card, corporate stays, halls, dining. Its search bar hands off to `/book`. |
+| `/book` | **Guests** — booking website: check live availability and book online. Bookings appear instantly at the front desk. Accepts `?hotel=&check_in=&check_out=&guests=` from the home page. |
+| `/staff` | **Staff login** — branded back-office sign-in; on success it opens `/admin`. |
 | `/admin` | **Staff** — front-desk system: dashboard, reservations, check-in/out, rooms, guests, rates, payments. Requires sign-in. |
 
 ## Features
@@ -26,6 +28,9 @@ properties can be managed from one installation. The first brand configured is
 - **Payments** — record payments per reservation and track the outstanding balance
 - **Dashboard** — occupancy, today's arrivals and departures, rooms to clean
 - **Users & roles** — admin / manager / staff with token-based sign-in
+- **Guest registration card** — the bilingual Kanon "Reg. No." check-in form online:
+  filled from the reservation, saved with a sequential registration number, printable
+  on one A4 page (`/admin/registration.html?id=…`); a blank card prints for walk-ins
 
 ## Tech stack
 
@@ -44,12 +49,17 @@ npm start
 
 Then open:
 
-- **Guest booking site:** <http://localhost:3000>
+- **Home page:** <http://localhost:3000>
+- **Guest booking site:** <http://localhost:3000/book>
+- **Staff login:** <http://localhost:3000/staff>
 - **Staff front desk:** <http://localhost:3000/admin>
 
-**Default login:** `admin@kanon.example` / `admin123`
-Change this password immediately after first sign-in (there is a
-`/api/auth/change-password` endpoint; a settings screen can be added later).
+**Local development login:** `admin@kanon.example` / `admin123`
+
+**Production:** this repository is public, so never rely on the default password.
+Set an environment variable `ADMIN_PASSWORD` (10+ characters) on the host (e.g. Render →
+Environment). On every start the server sets the admin password to that value. Staff can
+also change their own password under **Settings** in `/admin`.
 
 The database is created automatically at `data/hms.sqlite` on first run and
 seeded with the Kanon Hotels brand, both properties, sample room types, and a
@@ -90,7 +100,9 @@ src/db.js                  Schema, seed data, password hashing
 src/auth.js                Sessions, login, users
 src/core-routes.js         Brands, properties, room types, rooms, guests
 src/reservation-routes.js  Reservations, availability, payments, dashboard
-public/                    Guest booking website (index.html, booking.css, booking.js)
+public/index.html          Marketing home page (home.css, home.js)
+public/book.html           Guest booking website (booking.css, booking.js)
+public/staff/              Staff login page (→ /admin)
 public/admin/              Staff front-desk single-page app
 src/public-routes.js       Public booking API (no login)
 data/                      SQLite database (created at runtime, git-ignored)

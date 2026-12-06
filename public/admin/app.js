@@ -200,7 +200,10 @@ async function renderReservations() {
   root.innerHTML = `
     <div class="page-head">
       <div><h2>Reservations</h2><p class="page-sub">${esc(p.name)}</p></div>
-      <button class="btn btn-primary" id="res-new">New reservation</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn" href="/admin/registration.html?blank=1" target="_blank" rel="noopener">Blank reg. card</a>
+        <button class="btn btn-primary" id="res-new">New reservation</button>
+      </div>
     </div>
     <div class="toolbar">
       <label>Status
@@ -230,6 +233,7 @@ async function renderReservations() {
                 ${["booked", "checked_in"].includes(r.status) ? `<button class="btn btn-small" data-act="edit" data-id="${r.id}">Edit</button>` : ""}
                 ${r.status === "booked" ? `<button class="btn btn-small" data-act="no-show" data-id="${r.id}">No-show</button>` : ""}
                 <button class="btn btn-small" data-act="payments" data-id="${r.id}">Payments</button>
+                ${r.status !== "cancelled" ? `<a class="btn btn-small" href="/admin/registration.html?id=${r.id}" target="_blank" rel="noopener">Reg. card</a>` : ""}
                 <button class="btn btn-small" data-act="invoice" data-id="${r.id}">Invoice</button>
               </td>
             </tr>`).join("")
