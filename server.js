@@ -27,7 +27,7 @@ app.get("/api/health", (req, res) => res.json({ ok: true, service: "hms" }));
 //   /admin  → staff front-desk app
 //   /book   → guest booking site (live availability + online booking)
 //   /staff  → staff login page (served by express.static from public/staff/)
-//   anything else → marketing home page
+//   anything else → redirect to the marketing home page
 app.use((req, res, next) => {
   if (req.method !== "GET" || req.path.startsWith("/api/")) return next();
   if (req.path === "/admin" || req.path.startsWith("/admin/")) {
@@ -36,6 +36,7 @@ app.use((req, res, next) => {
   if (req.path === "/book" || req.path.startsWith("/book/")) {
     return res.sendFile(path.join(__dirname, "public", "book.html"));
   }
+  if (req.path !== "/") return res.redirect("/"); // home page uses relative links
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
