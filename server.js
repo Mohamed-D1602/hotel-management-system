@@ -21,11 +21,18 @@ registerPublicRoutes(app);
 // Health check
 app.get("/api/health", (req, res) => res.json({ ok: true, service: "hms" }));
 
-// Fallbacks: /admin → front-desk app, everything else → guest booking site
+// Fallbacks:
+//   /admin  → staff front-desk app
+//   /book   → guest booking site (live availability + online booking)
+//   /staff  → staff login page (served by express.static from public/staff/)
+//   anything else → marketing home page
 app.use((req, res, next) => {
   if (req.method !== "GET" || req.path.startsWith("/api/")) return next();
   if (req.path === "/admin" || req.path.startsWith("/admin/")) {
     return res.sendFile(path.join(__dirname, "public", "admin", "index.html"));
+  }
+  if (req.path === "/book" || req.path.startsWith("/book/")) {
+    return res.sendFile(path.join(__dirname, "public", "book.html"));
   }
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });

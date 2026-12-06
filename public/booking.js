@@ -54,6 +54,22 @@ function toast(msg, isError = false) {
     $("#search-hotel").innerHTML = properties
       .map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
   } catch (e) { toast(e.message, true); }
+
+  // Arriving from the home page search: /book?hotel=&check_in=&check_out=&guests=
+  const q = new URLSearchParams(location.search);
+  if (q.get("hotel") && properties.some((p) => String(p.id) === q.get("hotel"))) {
+    $("#search-hotel").value = q.get("hotel");
+  }
+  if (q.get("guests")) $("#search-guests").value = q.get("guests");
+  const qIn = q.get("check_in"), qOut = q.get("check_out");
+  if (qIn && qOut && qIn >= today && qOut > qIn) {
+    $("#search-in").value = qIn;
+    $("#search-out").min = qIn;
+    $("#search-out").value = qOut;
+    $("#search-form").requestSubmit();
+    document.getElementById("rooms")?.scrollIntoView({ behavior: "smooth" });
+    return;
+  }
   preview();
 })();
 

@@ -3,186 +3,209 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Kanon Hotel — Khartoum &amp; Makkah | Book direct</title>
-<meta name="description" content="Kanon Hotel — 124 en-suite rooms in Al-Amarat, Khartoum, and our new address in Makkah. Check availability and book direct." />
+<title>Kanon Hotels — Khartoum &amp; Makkah</title>
+<meta name="description" content="Kanon Hotels: 124 en-suite rooms in Al-Amarat, Khartoum, four conference halls, Dan Restaurant, and a new address in Makkah. Book direct." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@300;400;500;600;700&family=Reem+Kufi:wght@400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/booking.css" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/home.css" />
 </head>
 <body>
 
-<nav class="nav" id="nav">
-  <a class="mark" href="#top">
-    <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><path d="M46 88C44 56 50 30 68 12 62 34 60 60 62 88Z"/><path d="M66 88c2-26 10-44 28-56-10 18-14 36-14 56Z" opacity=".82"/><path d="M40 88c0-26 4-48 14-64l3 2c-9 16-12 37-12 62Z" opacity=".55"/><rect x="22" y="92" width="76" height="4" rx="2"/><rect x="34" y="102" width="52" height="3" rx="1.5" opacity=".6"/></svg>
-    <span class="mark-txt">
-      <span class="mark-en">KANON HOTEL</span>
-      <span class="mark-ar">فندق كنون</span>
-    </span>
-  </a>
-  <div class="navlinks">
-    <a href="#rooms">Rooms</a>
-    <a href="#branches">Our hotels</a>
-    <a href="#dining">Dining</a>
-    <a href="#gallery">Gallery</a>
-    <a href="#contact">Contact</a>
-    <a href="/admin" class="navbtn">Staff sign-in</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/">
+      <span class="brand-en">KANON</span>
+      <span class="brand-sub">HOTELS</span>
+      <span class="brand-ar" lang="ar">فنادق كنون</span>
+    </a>
+    <nav class="menu" aria-label="Main">
+      <a href="#properties">Our hotels</a>
+      <a href="#rooms">Rooms</a>
+      <a href="#events">Meetings &amp; events</a>
+      <a href="#dining">Dining</a>
+      <a href="#contact">Contact</a>
+      <a href="/staff" class="pill pill-line">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        Staff login</a>
+      <a href="/book" class="pill pill-gold">Book now</a>
+    </nav>
   </div>
-</nav>
+</header>
 
-<!-- ===================== HERO ===================== -->
-<section class="hero" id="top">
-  <div class="hero-left">
-    <div class="eyebrow">Khartoum · Makkah</div>
-    <h1>Where the Niles meet, <i>hospitality begins.</i></h1>
-    <div class="hero-ar">فندق كنون</div>
-    <p class="hero-lede">124 en-suite rooms in the heart of Al-Amarat. Indian and international
-      dining at Dan Restaurant, two coffee houses, a wellness suite and four conference halls.</p>
-    <div class="hero-cta">
-      <a href="#rooms" class="btn-gold">Check availability</a>
-      <a href="#branches" class="btn-line">Our hotels</a>
-    </div>
-    <div class="hero-stars">★ ★ ★ ★</div>
-  </div>
-  <div class="hero-right">
-    <div class="hero-slide active" style="background-image:url('/img/room-suite.jpg')"></div>
-    <div class="hero-slide" style="background-image:url('/img/room-double.jpg')"></div>
-    <div class="hero-slide" style="background-image:url('/img/conference-1.jpg')"></div>
-    <div class="hero-slide" style="background-image:url('/img/cafe-lounge.jpg')"></div>
-    <div class="price-card">
-      <small>Rooms from</small>
-      <p>$200 / night</p>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== BOOKING STRIP ===================== -->
-<form class="book" id="search-form">
-  <label>Hotel<select id="search-hotel" required></select></label>
-  <label>Check-in<input type="date" id="search-in" required /></label>
-  <label>Check-out<input type="date" id="search-out" required /></label>
-  <label>Guests
-    <select id="search-guests">
-      <option value="1">1 guest</option>
-      <option value="2" selected>2 guests</option>
-      <option value="3">3 guests</option>
-      <option value="4">4 guests</option>
-    </select>
-  </label>
-  <button type="submit" class="btn-dark">Search</button>
-</form>
-
-<!-- ===================== ROOMS ===================== -->
-<section class="sec sec-narrow" id="rooms">
-  <div class="sec-head">
-    <small>Accommodation</small>
-    <h2>Rooms &amp; Suites</h2>
-    <p id="results-sub">Choose your dates above to see live availability and rates.</p>
-  </div>
-  <div class="rooms" id="results" aria-live="polite"></div>
-</section>
-
-<!-- ===================== BRANCHES ===================== -->
-<section class="sec sec-deep" id="branches">
-  <div class="sec-head">
-    <small>Our hotels</small>
-    <h2>Two cities, one welcome</h2>
-  </div>
-  <div class="branches">
-    <article class="branch">
-      <div class="branch-badge">خ</div>
-      <h3>Kanon Hotel Khartoum</h3>
-      <p class="branch-place">15th Street, Al-Amarat · Sudan</p>
-      <p>124 en-suite rooms in the diplomatic quarter, with Dan Restaurant's Indian and
-        international kitchen, two coffee houses, a wellness suite, and four named
-        conference halls for business and celebration.</p>
-      <p class="branch-tel">☎ +249 183 59 59 59 · +249 183 59 55 55</p>
-      <p class="branch-wing">Also home to <strong>Kanon Suites</strong> — our suites wing at
-        37th Street, Khartoum 2 · ☎ +249 183 58 88 88</p>
-    </article>
-    <article class="branch">
-      <div class="branch-badge">م</div>
-      <h3>Kanon Hotel Makkah</h3>
-      <p class="branch-place">Makkah · Saudi Arabia</p>
-      <p>Our second home, created for pilgrims and visitors to the Holy City — quiet rooms,
-        the same Sudanese hospitality, and everything your journey needs. Opening details
-        will be announced soon; early enquiries are welcome.</p>
-      <p class="branch-tel">Opening soon</p>
-    </article>
-  </div>
-</section>
-
-<!-- ===================== DINING ===================== -->
-<section class="sec sec-narrow" id="dining">
-  <div class="sec-head">
-    <small>Taste &amp; unwind</small>
-    <h2>Dining &amp; facilities</h2>
-  </div>
-  <div class="gal" style="margin-bottom:44px">
-    <figure><img src="/img/dining-salad.jpg" alt="Dish at Dan Restaurant" loading="lazy" /><figcaption>Dan Restaurant</figcaption></figure>
-    <figure><img src="/img/dining-burger.jpg" alt="Dish at Dan Restaurant" loading="lazy" /><figcaption>International menu</figcaption></figure>
-    <figure><img src="/img/cafe-lounge.jpg" alt="Coffee lounge" loading="lazy" /><figcaption>Coffee house</figcaption></figure>
-  </div>
-  <div class="facils">
-    <div class="facil"><b>Dan Restaurant</b><span>Indian &amp; international cuisine<br />☎ +249 123 0 44444</span></div>
-    <div class="facil"><b>Bawga Coffee Shop</b><span>Coffee, sweets &amp; conversation</span></div>
-    <div class="facil"><b>Kanon Café</b><span>Light dining through the day</span></div>
-    <div class="facil"><b>Wellness</b><span>Gym · sauna · steam room</span></div>
-    <div class="facil"><b>Four Halls</b><span>Dan · Bawga · VIP Meeting · Kanon</span></div>
-  </div>
-</section>
-
-<!-- ===================== GALLERY ===================== -->
-<section class="sec sec-sand" id="gallery">
-  <div class="sec-head">
-    <small>Gallery</small>
-    <h2>Inside Kanon Hotel</h2>
-  </div>
-  <div class="gal">
-    <figure><img src="/img/room-suite.jpg" alt="Guest room" loading="lazy" /><figcaption>Guest room</figcaption></figure>
-    <figure><img src="/img/room-double.jpg" alt="Double room" loading="lazy" /><figcaption>Double room</figcaption></figure>
-    <figure><img src="/img/bathroom.jpg" alt="En-suite bathroom" loading="lazy" /><figcaption>En-suite bathroom</figcaption></figure>
-    <figure><img src="/img/conference-1.jpg" alt="Conference hall" loading="lazy" /><figcaption>Conference hall</figcaption></figure>
-    <figure><img src="/img/conference-2.jpg" alt="Banquet setup" loading="lazy" /><figcaption>Banquet setup</figcaption></figure>
-    <figure><img src="/img/cafe-lounge.jpg" alt="Coffee lounge" loading="lazy" /><figcaption>Coffee lounge</figcaption></figure>
-  </div>
-</section>
-
-<!-- ===================== FOOTER ===================== -->
-<footer class="foot" id="contact">
-  <div class="foot-grid">
-    <div>
-      <div class="mark">
-        <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><path d="M46 88C44 56 50 30 68 12 62 34 60 60 62 88Z"/><path d="M66 88c2-26 10-44 28-56-10 18-14 36-14 56Z" opacity=".82"/><rect x="22" y="92" width="76" height="4" rx="2"/></svg>
-        <span class="mark-txt">
-          <span class="mark-en">KANON HOTEL</span>
-          <span class="mark-ar">فندق كنون</span>
-        </span>
+<section class="hero">
+  <div class="wrap hero-row">
+    <div class="hero-copy">
+      <p class="eyebrow">KHARTOUM · MAKKAH</p>
+      <h1>Welcome back to Kanon.</h1>
+      <p class="lede">Restored, reopened and ready to host you. 124 en-suite rooms in the heart of
+        Al-Amarat, four conference halls for delegations of every size, and soon, a home for
+        pilgrims in Makkah.</p>
+      <p class="hero-ar" lang="ar" dir="rtl">أهلاً بعودتكم إلى كنون</p>
+      <div class="ctas">
+        <a href="/book" class="pill pill-gold pill-lg">Check availability</a>
+        <a href="#events" class="pill pill-line pill-lg">Plan an event</a>
       </div>
-      <p>A Kanon Group company</p>
+    </div>
+    <div class="hero-media">
+      <div class="slide active" style="background-image:url('/img/room-suite.jpg')" role="img" aria-label="Guest room"></div>
+      <div class="slide" style="background-image:url('/img/room-double.jpg')" role="img" aria-label="Double room"></div>
+      <div class="slide" style="background-image:url('/img/conference-1.jpg')" role="img" aria-label="Conference hall"></div>
+      <div class="slide" style="background-image:url('/img/cafe-lounge.jpg')" role="img" aria-label="Coffee lounge"></div>
+      <div class="price-card">
+        <span class="price-label">ROOMS FROM</span>
+        <span class="price">$200</span>
+        <span class="price-note">per night · Kanon Hotel Khartoum</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap search-wrap" aria-label="Search availability">
+  <form class="search" action="/book" method="get">
+    <label>HOTEL
+      <select name="hotel" id="home-hotel">
+        <option value="">Kanon Hotel Khartoum</option>
+      </select>
+    </label>
+    <label>CHECK-IN<input type="date" name="check_in" id="home-in" required /></label>
+    <label>CHECK-OUT<input type="date" name="check_out" id="home-out" required /></label>
+    <label>GUESTS
+      <select name="guests">
+        <option value="1">1 guest</option>
+        <option value="2" selected>2 guests</option>
+        <option value="3">3 guests</option>
+        <option value="4">4 guests</option>
+      </select>
+    </label>
+    <button type="submit" class="search-btn">Search rooms</button>
+  </form>
+</section>
+
+<section id="properties" class="wrap sec">
+  <p class="kicker">OUR HOTELS</p>
+  <h2>Two cities, one standard of welcome</h2>
+  <div class="grid-2">
+    <article class="card">
+      <div class="card-img" style="background-image:url('/img/room-double.jpg')" role="img" aria-label="Kanon Hotel Khartoum guest room"></div>
+      <div class="card-body">
+        <div class="card-head"><h3>Kanon Hotel Khartoum</h3><span class="badge badge-open">Open now</span></div>
+        <p>124 en-suite rooms on 15th Street, Al-Amarat, plus the Kanon Suites wing on 37th Street,
+          Khartoum 2. Gym, sauna and steam, four conference halls and three places to eat.</p>
+        <a href="/book" class="more">See rooms &amp; rates →</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="card-img card-img-soon"><span>Kanon Hotel Makkah</span></div>
+      <div class="card-body">
+        <div class="card-head"><h3>Kanon Hotel Makkah</h3><span class="badge badge-soon">Opening soon</span></div>
+        <p>A calm base for Umrah and Hajj, with the same Sudanese hospitality. Opening details will be
+          announced soon. Umrah operators and group organisers are welcome to enquire early.</p>
+        <a href="#contact" class="more">Enquire early →</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="rooms" class="wrap sec">
+  <div class="sec-head-row">
+    <div>
+      <p class="kicker">ROOMS &amp; SUITES</p>
+      <h2>Stay your way in Khartoum</h2>
+    </div>
+    <a href="/book" class="more">Check live availability →</a>
+  </div>
+  <div class="rooms-row">
+    <div class="rooms-photos">
+      <figure><img src="/img/room-suite.jpg" alt="Guest room at Kanon Hotel Khartoum" loading="lazy" /><figcaption>Guest room</figcaption></figure>
+      <figure><img src="/img/bathroom.jpg" alt="En-suite bathroom" loading="lazy" /><figcaption>En-suite bathroom</figcaption></figure>
+    </div>
+    <div class="rate-card">
+      <ul>
+        <li><span>Single Room</span><strong>$200</strong></li>
+        <li><span>Deluxe Room</span><strong>$220</strong></li>
+        <li><span>Superior Single</span><strong>$250</strong></li>
+        <li><span>Executive Twin</span><strong>$250</strong></li>
+        <li><span>Superior Double</span><strong>$270</strong></li>
+        <li><span>11th Floor Deluxe · city views</span><strong>$300</strong></li>
+        <li><span>Kanon Suites · 37th Street wing</span><strong>On request</strong></li>
+      </ul>
+      <p class="rate-note">Per night in USD, inclusive of service and taxes.</p>
+      <a href="/book" class="pill pill-navy">Book direct</a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec">
+  <div class="band">
+    <div class="band-copy">
+      <p class="kicker kicker-gold">CORPORATE &amp; DELEGATION STAYS</p>
+      <h2>Embassies, agencies and organisations: one account, one invoice.</h2>
+      <p>Negotiated rates, long-stay terms and consolidated invoicing for teams returning to Khartoum.</p>
+    </div>
+    <a href="#contact" class="pill pill-gold pill-lg">Request a corporate rate</a>
+  </div>
+</section>
+
+<section id="events" class="wrap sec">
+  <p class="kicker">MEETINGS &amp; EVENTS</p>
+  <h2>Four halls for every occasion</h2>
+  <div class="events-row">
+    <img src="/img/conference-2.jpg" alt="Banquet setup in a Kanon conference hall" loading="lazy" />
+    <div class="halls">
+      <div class="hall"><h3>Kanon Hall</h3></div>
+      <div class="hall"><h3>Dan Hall</h3></div>
+      <div class="hall"><h3>Bawga Hall</h3></div>
+      <div class="hall"><h3>VIP Meeting Hall</h3></div>
+      <p class="halls-note">Conferences, weddings, workshops and private meetings. Call us for capacities,
+        layouts and catering packages.</p>
+    </div>
+  </div>
+</section>
+
+<section id="dining" class="wrap sec">
+  <div class="dining-row">
+    <img src="/img/dining-salad.jpg" alt="A dish at Dan Restaurant" loading="lazy" />
+    <div>
+      <p class="kicker">DINING &amp; WELLNESS</p>
+      <h2>Eat well, rest well</h2>
+      <ul class="venues">
+        <li><strong>Dan Restaurant</strong> · Indian and international cuisine · <a href="tel:+249123044444">+249 123 0 44444</a></li>
+        <li><strong>Bawga Coffee Shop</strong> · coffee, sweets and conversation</li>
+        <li><strong>Kanon Café</strong> · light dining through the day</li>
+        <li><strong>Wellness</strong> · gym, sauna and steam room</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer id="contact" class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <span class="foot-brand">KANON HOTELS</span>
+      <p>A Kanon Group company.</p>
     </div>
     <div>
-      <h4>Khartoum</h4>
-      <p>15th Street, Al-Amarat<br />P.O. Box 2425, Khartoum, Sudan<br />☎ +249 183 59 59 59</p>
+      <h4>Kanon Hotel Khartoum</h4>
+      <p>15th Street, Al-Amarat<br />P.O. Box 2425, Khartoum, Sudan<br />
+        <a href="tel:+249183595959">+249 183 59 59 59</a> · <a href="tel:+249183595555">+249 183 59 55 55</a></p>
+      <p>Kanon Suites: 37th Street, Khartoum 2<br /><a href="tel:+249183588888">+249 183 58 88 88</a></p>
     </div>
     <div>
-      <h4>Kanon Suites</h4>
-      <p>37th Street, Khartoum 2<br />☎ +249 183 58 88 88</p>
-    </div>
-    <div>
-      <h4>Makkah</h4>
+      <h4>Kanon Hotel Makkah</h4>
       <p>Makkah, Saudi Arabia<br />Opening soon</p>
     </div>
     <div>
-      <h4>Reservations</h4>
-      <p>Book direct on this site —<br />your confirmation code arrives instantly.</p>
+      <h4>For staff</h4>
+      <p><a href="/staff" class="gold-link">Back-office login →</a></p>
+      <p>Reservations, front desk and housekeeping for Kanon team members.</p>
     </div>
   </div>
-  <p class="foot-line">© Kanon Hotel. All rights reserved.</p>
+  <div class="wrap foot-line">
+    <span>© <span id="year">2026</span> Kanon Group. All rights reserved.</span>
+  </div>
 </footer>
 
-<div id="modal-root"></div>
-<div id="toast" class="toast hidden"></div>
-<script src="/booking.js"></script>
+<script src="/home.js"></script>
 </body>
 </html>

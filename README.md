@@ -11,7 +11,9 @@ properties can be managed from one installation. The first brand configured is
 
 | URL | Who it's for |
 |---|---|
-| `/` | **Guests** — public booking website: browse both hotels, check live availability, and book online. Bookings appear instantly at the front desk. |
+| `/` | **Marketing home page** — Kanon Hotels showcase: both hotels, rate card, corporate stays, halls, dining. Its search bar hands off to `/book`. |
+| `/book` | **Guests** — booking website: check live availability and book online. Bookings appear instantly at the front desk. Accepts `?hotel=&check_in=&check_out=&guests=` from the home page. |
+| `/staff` | **Staff login** — branded back-office sign-in; on success it opens `/admin`. |
 | `/admin` | **Staff** — front-desk system: dashboard, reservations, check-in/out, rooms, guests, rates, payments. Requires sign-in. |
 
 ## Features
@@ -44,7 +46,9 @@ npm start
 
 Then open:
 
-- **Guest booking site:** <http://localhost:3000>
+- **Home page:** <http://localhost:3000>
+- **Guest booking site:** <http://localhost:3000/book>
+- **Staff login:** <http://localhost:3000/staff>
 - **Staff front desk:** <http://localhost:3000/admin>
 
 **Default login:** `admin@kanon.example` / `admin123`
@@ -90,7 +94,9 @@ src/db.js                  Schema, seed data, password hashing
 src/auth.js                Sessions, login, users
 src/core-routes.js         Brands, properties, room types, rooms, guests
 src/reservation-routes.js  Reservations, availability, payments, dashboard
-public/                    Guest booking website (index.html, booking.css, booking.js)
+public/index.html          Marketing home page (home.css, home.js)
+public/book.html           Guest booking website (booking.css, booking.js)
+public/staff/              Staff login page (→ /admin)
 public/admin/              Staff front-desk single-page app
 src/public-routes.js       Public booking API (no login)
 data/                      SQLite database (created at runtime, git-ignored)
