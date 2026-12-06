@@ -2,15 +2,13 @@
 (function () {
   const $ = (s) => document.querySelector(s);
 
-  // On GitHub Pages there is no server: show the page as a preview and keep
-  // visitors on it instead of sending them to booking pages that cannot work.
+  // On GitHub Pages there is no server: keep visitors on this page instead of sending them to booking pages that cannot work.
   const preview = /github\.io$/.test(location.hostname);
   if (preview) {
-    $("#preview-bar").hidden = false;
     document.querySelectorAll('a[href="book"]').forEach((a) => a.setAttribute("href", "#rooms"));
     $(".search").addEventListener("submit", (e) => {
       e.preventDefault();
-      $("#preview-bar").scrollIntoView({ behavior: "smooth" });
+      $("#rooms").scrollIntoView({ behavior: "smooth" });
     });
   }
 

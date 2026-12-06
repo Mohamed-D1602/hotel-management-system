@@ -36,9 +36,6 @@ h2 { font-size: clamp(36px, 4.5vw, 52px); line-height: 1.08; margin-bottom: 40px
 .pill-navy { background: var(--navy); color: var(--ivory); }
 .pill-navy:hover { background: var(--azure); color: #fff; }
 
-/* preview notice (GitHub Pages only) */
-.preview-bar { background: var(--gold); color: var(--navy); text-align: center; font-size: 13px; font-weight: 600; padding: 8px 16px; }
-
 /* header */
 .top { background: var(--navy); color: var(--ivory); position: sticky; top: 0; z-index: 10; }
 .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; padding-bottom: 16px; }
