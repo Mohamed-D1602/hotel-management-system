@@ -47,7 +47,7 @@
 <body>
 <div class="page">
   <div class="side">
-    <a href="/" class="back">
+    <a href="../" class="back">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       Back to the website</a>
     <div style="display:flex;flex-direction:column;gap:18px">
@@ -85,6 +85,14 @@
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
+
+  // GitHub Pages preview: there is no server to sign in to.
+  if (/github\.io$/.test(location.hostname)) {
+    $("#staff-error").textContent = "This is a website preview. Staff sign in on the live hotel system.";
+    $("#staff-submit").disabled = true;
+    $("#staff-property").innerHTML = '<option>Kanon Hotel Khartoum</option>';
+    return;
+  }
 
   // Already signed in? Go straight to the back office.
   if (localStorage.getItem("hms_token")) { location.replace("/admin"); return; }
