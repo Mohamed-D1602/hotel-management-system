@@ -28,6 +28,9 @@ properties can be managed from one installation. The first brand configured is
 - **Payments** — record payments per reservation and track the outstanding balance
 - **Dashboard** — occupancy, today's arrivals and departures, rooms to clean
 - **Users & roles** — admin / manager / staff with token-based sign-in
+- **Guest registration card** — the bilingual Kanon "Reg. No." check-in form online:
+  filled from the reservation, saved with a sequential registration number, printable
+  on one A4 page (`/admin/registration.html?id=…`); a blank card prints for walk-ins
 
 ## Tech stack
 
@@ -51,9 +54,12 @@ Then open:
 - **Staff login:** <http://localhost:3000/staff>
 - **Staff front desk:** <http://localhost:3000/admin>
 
-**Default login:** `admin@kanon.example` / `admin123`
-Change this password immediately after first sign-in (there is a
-`/api/auth/change-password` endpoint; a settings screen can be added later).
+**Local development login:** `admin@kanon.example` / `admin123`
+
+**Production:** this repository is public, so never rely on the default password.
+Set an environment variable `ADMIN_PASSWORD` (10+ characters) on the host (e.g. Render →
+Environment). On every start the server sets the admin password to that value. Staff can
+also change their own password under **Settings** in `/admin`.
 
 The database is created automatically at `data/hms.sqlite` on first run and
 seeded with the Kanon Hotels brand, both properties, sample room types, and a

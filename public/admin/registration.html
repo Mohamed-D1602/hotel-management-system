@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Registration card — Kanon Hotel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/admin/registration.css" />
+</head>
+<body>
+
+<div class="toolbar" id="toolbar">
+  <a href="/admin" class="tb-link">← Back to front desk</a>
+  <span class="tb-status" id="status" role="status"></span>
+  <div class="tb-actions">
+    <button type="button" class="tb-btn" id="btn-save">Save card</button>
+    <button type="button" class="tb-btn tb-primary" id="btn-print">Save &amp; print</button>
+  </div>
+</div>
+
+<form class="card" id="reg-form" autocomplete="off">
+  <header class="card-head">
+    <h1 id="h-name">Kanon Hotel</h1>
+    <p id="h-addr1">15th Street, Al Amarat</p>
+    <p id="h-addr2">P.O Box 2425 Khartoum Sudan</p>
+    <p class="regno">Reg. No. <span id="reg-no">— — —</span></p>
+  </header>
+
+  <table class="grid">
+    <colgroup><col style="width:33.3%"><col style="width:33.3%"><col style="width:33.4%"></colgroup>
+    <tr>
+      <td><label><span class="lab"><b>No. of Rooms</b><i lang="ar">عدد الغرف</i></span><input name="rooms_count" inputmode="numeric" /></label></td>
+      <td><label><span class="lab"><b>No. of Pax</b><i lang="ar">عدد الأشخاص</i></span><input name="pax" inputmode="numeric" /></label></td>
+      <td><label><span class="lab"><b>Room No.</b><i lang="ar">رقم الغرفة</i></span><input name="room_no" /></label></td>
+    </tr>
+    <tr>
+      <td><label><span class="lab"><b>Arrival Date</b><i lang="ar">تاريخ الوصول</i></span><input name="arrival_date" type="date" /></label></td>
+      <td><label><span class="lab"><b>Arrival Time</b><i lang="ar">وقت الوصول</i></span><input name="arrival_time" type="time" /></label></td>
+      <td><label><span class="lab"><b>Room Type</b><i lang="ar">نوع الغرفة</i></span><input name="room_type" /></label></td>
+    </tr>
+    <tr>
+      <td><label><span class="lab"><b>Departure Date</b><i lang="ar">تاريخ المغادرة</i></span><input name="departure_date" type="date" /></label></td>
+      <td><label><span class="lab"><b>Departure Time</b><i lang="ar">وقت المغادرة</i></span><input name="departure_time" type="time" /></label></td>
+      <td><label><span class="lab"><b>Room Rate</b><i lang="ar">سعر الغرفة</i></span><input name="room_rate" /></label></td>
+    </tr>
+    <tr>
+      <td colspan="2"><label><span class="lab"><b>Guest Name</b><i lang="ar">اسم الضيف</i></span><input name="guest_name" required /></label></td>
+      <td rowspan="5" class="bizcard"><span>Business Card</span><span lang="ar">بطاقة العمل</span></td>
+    </tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Sharer's Name</b><i lang="ar">اسم الضيف الثاني</i></span><input name="sharer_name" /></label></td></tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Address</b><i lang="ar">العنوان</i></span><input name="address" /></label></td></tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Company Name</b><i lang="ar">اسم الشركة</i></span><input name="company_name" /></label></td></tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Company Address</b><i lang="ar">عنوان الشركة</i></span><input name="company_address" /></label></td></tr>
+    <tr>
+      <td colspan="2"><label><span class="lab"><b>Email Address</b><i lang="ar">البريد الإلكتروني</i></span><input name="email" type="email" /></label></td>
+      <td><label><span class="lab"><b>Mobile No.</b><i lang="ar">رقم الجوال</i></span><input name="mobile" type="tel" /></label></td>
+    </tr>
+    <tr>
+      <td><label><span class="lab"><b>Nationality</b><i lang="ar">الجنسية</i></span><input name="nationality" /></label></td>
+      <td><label><span class="lab"><b>Passport / ID No.</b><i lang="ar">رقم جواز السفر</i></span><input name="passport_no" /></label></td>
+      <td><label><span class="lab"><b>Place &amp; Date of Issue</b><i lang="ar">مكان وتاريخ الإصدار</i></span><input name="passport_issue" /></label></td>
+    </tr>
+    <tr>
+      <td><label><span class="lab"><b>Profession</b><i lang="ar">المهنة</i></span><input name="profession" /></label></td>
+      <td><label><span class="lab"><b>Visa No.</b><i lang="ar">رقم التأشيرة</i></span><input name="visa_no" /></label></td>
+      <td><label><span class="lab"><b>Place &amp; Date of Issue</b><i lang="ar">مكان وتاريخ الإصدار</i></span><input name="visa_issue" /></label></td>
+    </tr>
+    <tr>
+      <td><label><span class="lab"><b>Booked by</b></span><input name="booked_by" /></label></td>
+      <td><label><span class="lab"><b>Booker Email ID</b></span><input name="booker_email" type="email" /></label></td>
+      <td><label><span class="lab"><b>Booker Contact No.</b></span><input name="booker_contact" type="tel" /></label></td>
+    </tr>
+    <tr>
+      <td colspan="2"><label><span class="lab"><b>Reservation Date</b></span><input name="reservation_date" type="date" /></label></td>
+      <td rowspan="4" class="billing">
+        <fieldset>
+          <legend>Billing Instruction / Method of Payment</legend>
+          <label class="opt"><input type="radio" name="payment_method" value="cash" /> Cash</label>
+          <label class="opt"><input type="radio" name="payment_method" value="credit_card" /> Credit card</label>
+          <label class="opt"><input type="radio" name="payment_method" value="company_account" /> Company account</label>
+        </fieldset>
+      </td>
+    </tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Reservation No.</b></span><input name="reservation_no" /></label></td></tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Advance Paid</b></span><input name="advance_paid" /></label></td></tr>
+    <tr><td colspan="2"><label><span class="lab"><b>Advance Receipt No.</b></span><input name="advance_receipt_no" /></label></td></tr>
+    <tr class="terms">
+      <td colspan="2">Regardless of charge instructions, I acknowledge that I am personally liable for the payment
+        of all charges incurred or to be incurred by me during my stay at Kanon Hotel. In the event of loss of or
+        damage to any key or other devices, a charge will apply.</td>
+      <td lang="ar" dir="rtl">بغض النظر عن تعليمات المسؤول، أؤكد أنني شخصياً مسؤول عن دفع جميع تكاليف إقامتي في الفندق،
+        وأن أتحمل دفع كل الرسوم المفروضة في حالة فقدان أو تلف المفاتيح أو غيرها من الأجهزة.</td>
+    </tr>
+    <tr>
+      <td colspan="3"><label><span class="lab"><b>Remarks / Special Instructions</b><i lang="ar">ملاحظات / تعليمات خاصة</i></span>
+        <textarea name="remarks" rows="2"></textarea></label></td>
+    </tr>
+    <tr class="notice">
+      <td colspan="3"><strong>Check-Out Time 12:00 Noon</strong> (late check-out subject to availability &amp; extra charges)<br />
+        Room rates are subject to resident fees 5%, service charge 5% and 17% VAT</td>
+    </tr>
+    <tr class="terms">
+      <td colspan="2">Police Registration: it is mandatory for all foreign guests to complete police registration
+        immediately upon their arrival. The hotel provides this service, or guests can do it themselves.</td>
+      <td lang="ar" dir="rtl">تسجيل الأجانب ملزم لجميع الضيوف الأجانب فور وصولهم. الفندق يوفر هذه الخدمة أو يمكن للضيوف فعل ذلك بأنفسهم.</td>
+    </tr>
+    <tr class="terms">
+      <td colspan="2">We regret that Kanon Hotel cannot assume responsibility for the loss of money, jewellery or
+        other valuables on the premises. A safe box is available in every room and at reception.</td>
+      <td lang="ar" dir="rtl">نأسف أن الفندق لا يتحمل المسؤولية عن فقدان الأموال أو المجوهرات أو غيرها من الأشياء الثمينة،
+        حيث توجد خزنة في كل غرفة وفي مكتب الاستقبال.</td>
+    </tr>
+    <tr class="sign">
+      <td><span>Guest Signature</span></td>
+      <td><span>Front Office Signature</span></td>
+      <td><span>Front Office Manager Signature</span></td>
+    </tr>
+  </table>
+  <p class="foot">HAVE A PLEASANT STAY</p>
+</form>
+
+<script src="/admin/registration.js"></script>
+</body>
+</html>

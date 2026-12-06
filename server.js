@@ -8,6 +8,7 @@ const { registerAuthRoutes } = require("./src/auth");
 const { registerCoreRoutes } = require("./src/core-routes");
 const { registerReservationRoutes } = require("./src/reservation-routes");
 const { registerPublicRoutes } = require("./src/public-routes");
+const { registerRegistrationRoutes } = require("./src/registration-routes");
 
 const app = express();
 app.use(express.json());
@@ -17,6 +18,7 @@ registerAuthRoutes(app);
 registerCoreRoutes(app);
 registerReservationRoutes(app);
 registerPublicRoutes(app);
+registerRegistrationRoutes(app);
 
 // Health check
 app.get("/api/health", (req, res) => res.json({ ok: true, service: "hms" }));
@@ -40,5 +42,7 @@ app.use((req, res, next) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Hotel Management System running on http://localhost:${PORT}`);
-  console.log("Default login: admin@kanon.example / admin123  (change it after first sign-in)");
+  if (!process.env.ADMIN_PASSWORD) {
+    console.log("WARNING: admin is using the default password from the README. Set ADMIN_PASSWORD on the host.");
+  }
 });

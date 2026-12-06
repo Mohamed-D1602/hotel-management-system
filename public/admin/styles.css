@@ -42,7 +42,7 @@ label { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 
 label input, label select, label textarea { margin-top: 4px; }
 
 /* ---------------- buttons ---------------- */
-.btn {
+.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--line); background: #fff; color: var(--ink);
   padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: 600;
 }

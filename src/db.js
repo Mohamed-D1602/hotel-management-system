@@ -251,6 +251,20 @@ if (suitesRow) {
   db.prepare("UPDATE properties SET active = 0 WHERE id = ?").run(suitesRow.id);
 }
 
+// Admin password from the environment (set ADMIN_PASSWORD on the host, e.g. Render).
+// Keeps the real password out of the public repository. Applied on every start,
+// so changing the variable and restarting resets the admin password.
+if (process.env.ADMIN_PASSWORD) {
+  if (process.env.ADMIN_PASSWORD.length < 10) {
+    console.warn("ADMIN_PASSWORD ignored: use at least 10 characters.");
+  } else {
+    const adminEmail = (process.env.ADMIN_EMAIL || "admin@kanon.example").toLowerCase();
+    const changed = db.prepare("UPDATE users SET password_hash = ? WHERE email = ? AND role = 'admin'")
+      .run(hashPassword(process.env.ADMIN_PASSWORD), adminEmail).changes;
+    if (changed) console.log(`Admin password for ${adminEmail} set from ADMIN_PASSWORD.`);
+  }
+}
+
 function logActivity(propertyId, actor, action, details = "") {
   db.prepare(`
     INSERT INTO activity_log (property_id, actor, action, details)

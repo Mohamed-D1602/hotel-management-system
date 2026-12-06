@@ -1,0 +1,62 @@
+/* Guest registration card — on screen and printed (A4, one page) */
+* { box-sizing: border-box; }
+body { margin: 0; background: #E9EDF2; font-family: Manrope, Arial, sans-serif; color: #111; }
+[lang="ar"] { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
+
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  justify-content: space-between; background: #0B1F3A; color: #F7F5F0; padding: 10px 20px; }
+.tb-link { color: #D8DEE8; text-decoration: none; font-size: 14px; }
+.tb-link:hover { color: #C9A45C; }
+.tb-status { font-size: 14px; color: #C9A45C; flex: 1; text-align: center; }
+.tb-status.err { color: #FF9C8F; }
+.tb-actions { display: flex; gap: 8px; }
+.tb-btn { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #C9A45C; background: transparent;
+  color: #F7F5F0; font: inherit; font-weight: 600; cursor: pointer; }
+.tb-primary { background: #C9A45C; color: #0B1F3A; }
+.tb-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.card { width: 210mm; min-height: 297mm; margin: 24px auto; background: #fff; padding: 12mm 12mm 10mm;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.card-head { text-align: center; position: relative; margin-bottom: 4mm; }
+.card-head h1 { margin: 0; font-size: 20pt; font-weight: 600; }
+.card-head p { margin: 0; font-size: 11pt; }
+.regno { position: absolute; right: 0; bottom: 0; font-size: 11pt; }
+#reg-no { font-weight: 700; letter-spacing: .04em; }
+
+.grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+.grid td { border: 1px solid #333; padding: 2px 5px 3px; vertical-align: top; }
+.grid label { display: block; }
+.lab { display: flex; justify-content: space-between; gap: 6px; line-height: 1.2; }
+.lab b { font-weight: 600; }
+.lab i { font-style: normal; color: #333; }
+.grid input:not([type=radio]), .grid textarea { width: 100%; border: 0; border-bottom: 1px dashed #B9C2CF; background: #F7F9FC;
+  font: inherit; font-size: 10pt; padding: 2px 3px; color: #0B1F3A; min-height: 20px; }
+.grid input:focus, .grid textarea:focus { outline: 2px solid #1E5FA8; background: #fff; }
+.grid textarea { resize: vertical; }
+.bizcard { text-align: center; vertical-align: middle !important; color: #555; font-size: 10pt; }
+.bizcard span { display: block; }
+.billing fieldset { border: 0; margin: 0; padding: 0; }
+.billing legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.opt { display: flex !important; align-items: center; gap: 6px; padding: 5px 0; font-size: 10pt; border-bottom: 1px solid #DDD; }
+.terms td { font-size: 8pt; line-height: 1.35; }
+.notice td { text-align: center; font-size: 9pt; }
+.sign td { height: 24mm; vertical-align: bottom; text-align: center; font-weight: 600; font-size: 9.5pt; }
+.foot { text-align: center; font-weight: 700; margin: 3mm 0 0; font-size: 10pt; }
+
+@media (max-width: 860px) {
+  .card { width: auto; margin: 12px; padding: 16px; min-height: 0; }
+  .regno { position: static; margin-top: 6px; }
+}
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+  .toolbar { display: none; }
+  .card { margin: 0; box-shadow: none; width: 210mm; min-height: 0; padding: 9mm 11mm 6mm; }
+  .sign td { height: 15mm; }
+  .grid td { padding-top: 1px; padding-bottom: 2px; }
+  .foot { margin-top: 2mm; }
+  .grid input:not([type=radio]), .grid textarea { background: transparent; border-bottom: 0; }
+  .grid textarea { resize: none; overflow: hidden; }
+  input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-calendar-picker-indicator { display: none; }
+}
