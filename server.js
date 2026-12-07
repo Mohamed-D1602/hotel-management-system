@@ -16,12 +16,15 @@ const { registerCoreRoutes } = require("./src/core-routes");
 const { registerReservationRoutes } = require("./src/reservation-routes");
 const { registerPublicRoutes } = require("./src/public-routes");
 const { initDatabase } = require("./src/db");
-const { REGISTRATION_SCHEMA, registerRegistrationRoutes } = require("./src/registration-routes");
+const { REGISTRATION_SCHEMA, registerRegistrationRoutes, protectDocuments } = require("./src/registration-routes");
 const { seedDemo, registerDemoRoutes } = require("./src/demo");
 const { REQUESTS_SCHEMA, registerRequestRoutes } = require("./src/request-routes");
 
 const app = express();
-app.use(express.json());
+// JSON bodies up to 100 KB, except ID-copy uploads which parse their own (larger) body.
+const smallJson = express.json();
+app.use((req, res, next) => (/^\/api\/reservations\/\d+\/documents$/.test(req.path) && req.method === "POST")
+  ? next() : smallJson(req, res, next));
 
 // The public website on GitHub Pages calls the booking API from another address.
 // Allow that (and only the public, no-login endpoints) from the listed origins.
@@ -70,8 +73,10 @@ app.use((req, res, next) => {
 
 // Errors (for example a database problem) come back as JSON the screens can show.
 app.use((err, req, res, next) => {
-  console.error(err);
   if (res.headersSent) return next(err);
+  if (err.type === "entity.too.large") return res.status(413).json({ error: "That is too much data to send at once." });
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "The request could not be read." });
+  console.error(err);
   res.status(500).json({ error: "Something went wrong on the server. Please try again." });
 });
 
@@ -81,6 +86,7 @@ const PORT = process.env.PORT || 3000;
 (async () => {
   try {
     await initDatabase([REGISTRATION_SCHEMA, REQUESTS_SCHEMA]);
+    await protectDocuments(); // ID copies: closed to Supabase's public API keys
     await seedDemo(); // only when DEMO_MODE=1
   } catch (err) {
     console.error("Could not set up the database:", err.message);

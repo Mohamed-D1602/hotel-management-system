@@ -48,7 +48,32 @@ body { margin: 0; background: #E9EDF2; font-family: Manrope, Arial, sans-serif; 
   .regno { position: static; margin-top: 6px; }
 }
 
+/* photo ID copy */
+.idcopy { min-height: 0; }
+.idcopy h1 span { font-weight: 400; }
+.id-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 4mm 0; padding: 12px;
+  background: #F3F5F9; border-radius: 10px; font-size: 13px; }
+.id-tools label:not(.id-btn) { display: flex; flex-direction: column; gap: 4px; font-weight: 600; color: #333; }
+.id-tools select { font: inherit; padding: 7px 8px; border: 1px solid #B9C2CF; border-radius: 8px; background: #fff; }
+.id-btn { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #0B1F3A;
+  background: #fff; color: #0B1F3A; font: inherit; font-weight: 700; cursor: pointer; }
+.id-primary { background: #0B1F3A; color: #fff; }
+.id-msg { font-size: 13px; color: #1E5FA8; } .id-msg.err { color: #8C1D18; }
+.id-cam { margin-bottom: 4mm; } .id-cam video { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; }
+.id-cam div { display: flex; gap: 8px; margin-top: 8px; }
+.id-list { display: grid; grid-template-columns: 1fr; gap: 5mm; }
+.id-item { border: 1px solid #333; padding: 3mm; break-inside: avoid; }
+.id-item header { display: flex; justify-content: space-between; align-items: center; font-size: 9.5pt; margin-bottom: 2mm; gap: 8px; }
+.id-item img { display: block; max-width: 100%; max-height: 115mm; margin: 0 auto; }
+.id-item .old { color: #777; font-weight: 400; }
+.id-empty { border: 2px dashed #C9A45C; background: #FBF6EA; color: #6A5220; padding: 10mm; text-align: center; font-weight: 600; border-radius: 6px; }
+.id-del { border: 1px solid #D9A29C; color: #8C1D18; background: #fff; border-radius: 6px; padding: 3px 9px; cursor: pointer; font: inherit; font-size: 12px; }
+.id-note { font-size: 8pt; color: #555; text-align: center; margin-top: 4mm; }
+
 @media print {
+  .no-print, .id-del { display: none !important; }
+  .idcopy { break-before: page; page-break-before: always; }
+  .idcopy[data-empty="1"] { display: none; }
   @page { size: A4; margin: 0; }
   body { background: #fff; }
   .toolbar { display: none; }

@@ -205,4 +205,5 @@ function makeSqlite() {
 }
 
 const db = USE_PG ? makePg() : makeSqlite();
+db.isPostgres = USE_PG;
 module.exports = { db, toPg, describeDatabaseUrl };
