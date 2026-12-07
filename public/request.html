@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Booking request — Kanon Hotels</title>
+<meta name="description" content="Request a room at Kanon Hotel Khartoum. Send your dates and requirements and we confirm on WhatsApp." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="home.css" />
+<link rel="stylesheet" href="request.css" />
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./">
+      <span class="brand-en">KANON</span>
+      <span class="brand-sub">HOTELS</span>
+      <span class="brand-ar" lang="ar">فنادق كنون</span>
+    </a>
+    <nav class="menu" aria-label="Main">
+      <a href="./#properties">Our hotels</a>
+      <a href="./#rooms">Rooms</a>
+      <a href="./#contact">Contact</a>
+      <a href="https://wa.me/249912390666" class="pill pill-line" target="_blank" rel="noopener">WhatsApp us</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap req">
+  <div class="req-intro">
+    <p class="kicker">BOOKING REQUEST</p>
+    <h1>Request your stay</h1>
+    <p>Tell us your dates and what you need. Your request goes to our reservations team on WhatsApp,
+      and we confirm availability and the final price with you there.</p>
+    <p class="req-ar" lang="ar" dir="rtl">أرسل طلب الحجز وسنؤكد لك عبر واتساب</p>
+  </div>
+
+  <div class="req-layout">
+    <form id="req-form" class="req-card" novalidate>
+      <fieldset>
+        <legend>Your stay</legend>
+        <div class="row-2">
+          <label>Hotel
+            <select name="hotel" id="f-hotel">
+              <option>Kanon Hotel Khartoum</option>
+            </select>
+          </label>
+          <label>Room type
+            <select name="room" id="f-room"></select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label>Check-in<input type="date" name="check_in" id="f-in" required /></label>
+          <label>Check-out<input type="date" name="check_out" id="f-out" required /></label>
+        </div>
+        <div class="row-3">
+          <label>Adults<input type="number" name="adults" id="f-adults" min="1" max="20" value="2" required /></label>
+          <label>Children<input type="number" name="children" id="f-children" min="0" max="10" value="0" /></label>
+          <label>Rooms<input type="number" name="rooms" id="f-rooms" min="1" max="30" value="1" required /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your details</legend>
+        <label>Full name<input type="text" name="name" id="f-name" autocomplete="name" required /></label>
+        <div class="row-2">
+          <label>WhatsApp number <span class="req-hint">for your confirmation</span>
+            <input type="tel" name="whatsapp" id="f-wa" autocomplete="tel" placeholder="+249 …" required /></label>
+          <label>Email <span class="req-hint">optional</span>
+            <input type="email" name="email" id="f-email" autocomplete="email" /></label>
+        </div>
+        <label>Nationality <span class="req-hint">optional</span>
+          <input type="text" name="nationality" id="f-nat" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Other arrangements</legend>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="extra" value="Airport pick-up on arrival" /> Airport pick-up on arrival</label>
+          <label class="check"><input type="checkbox" name="extra" value="Airport drop-off on departure" /> Airport drop-off on departure</label>
+          <label class="check"><input type="checkbox" name="extra" value="Early check-in" /> Early check-in</label>
+          <label class="check"><input type="checkbox" name="extra" value="Late check-out" /> Late check-out</label>
+          <label class="check"><input type="checkbox" name="extra" value="Extra bed" /> Extra bed</label>
+          <label class="check"><input type="checkbox" name="extra" value="Meeting or conference hall" /> Meeting or conference hall</label>
+        </div>
+        <label>Flight details, arrival time or anything else we should arrange
+          <textarea name="notes" id="f-notes" rows="3" placeholder="e.g. Flight number and arrival time, dietary needs, company invoice…"></textarea></label>
+      </fieldset>
+
+      <p class="req-error" id="req-error" role="alert"></p>
+      <button type="submit" class="req-submit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12Z"/></svg>
+        Send request on WhatsApp</button>
+      <p class="req-small">This opens WhatsApp with your request written out. Press <strong>Send</strong> there to reach us.
+        This is a request, not a confirmed booking.</p>
+    </form>
+
+    <aside class="req-summary" aria-live="polite">
+      <h2>Summary</h2>
+      <dl>
+        <div><dt>Hotel</dt><dd id="s-hotel">Kanon Hotel Khartoum</dd></div>
+        <div><dt>Room</dt><dd id="s-room">—</dd></div>
+        <div><dt>Dates</dt><dd id="s-dates">—</dd></div>
+        <div><dt>Guests</dt><dd id="s-guests">—</dd></div>
+        <div><dt>Estimated total</dt><dd id="s-total" class="s-total">—</dd></div>
+      </dl>
+      <p class="req-small">Rates in USD per room per night, inclusive of service and taxes. We confirm the final price on WhatsApp.</p>
+      <div class="req-contact">
+        <strong>Prefer to call?</strong>
+        <a href="tel:+249183595959">+249 183 59 59 59</a>
+        <a href="https://wa.me/249912390666" target="_blank" rel="noopener">WhatsApp +249 91 239 0666</a>
+      </div>
+    </aside>
+  </div>
+
+  <section class="req-done" id="req-done" hidden>
+    <h2>Your request is ready</h2>
+    <p>WhatsApp has opened with your request. <strong>Press Send</strong> to reach our reservations team.
+      Your reference is <strong id="done-ref"></strong>.</p>
+    <p>WhatsApp didn't open? <a id="done-link" href="#" target="_blank" rel="noopener">Open it again</a>, or message
+      <a href="https://wa.me/249912390666" target="_blank" rel="noopener">+249 91 239 0666</a> and quote your reference.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-line">
+    <span>© <span id="year">2026</span> Kanon Group · 15th Street, Al-Amarat, Khartoum · <a href="tel:+249183595959">+249 183 59 59 59</a></span>
+  </div>
+</footer>
+
+<script src="request.js"></script>
+</body>
+</html>
