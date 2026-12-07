@@ -1,4 +1,5 @@
 # Render Blueprint — Kanon hotel system online, FREE: Render (server) + Supabase (database).
+# Live service: kanon-hotels (Frankfurt) — https://kanon-hotels.onrender.com
 # Render → New → Blueprint → pick this repository. Render reads this file and asks you
 # for the values marked "sync: false" (they are never stored in GitHub).
 #
