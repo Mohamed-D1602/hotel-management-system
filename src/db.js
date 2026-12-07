@@ -218,7 +218,27 @@ async function seed() {
   console.log("Seeded: Kanon Hotels brand, Khartoum + Makkah properties, default admin.");
 }
 
+// Adds a column if it is missing (works on SQLite and PostgreSQL).
+async function addColumn(table, column, type) {
+  try { await db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`); }
+  catch (e) { if (!/duplicate column|already exists/i.test(e.message)) throw e; }
+}
+
 async function migrate() {
+  // Payments in more than one currency: amount stays in the property's currency
+  // (so balances and reports keep working); what the guest actually handed over is kept too.
+  await addColumn("payments", "currency", "TEXT");
+  await addColumn("payments", "amount_original", "REAL");
+  await addColumn("payments", "fx_rate", "REAL");
+  // Hotel bank account for transfers, and the last exchange rate used (SDG per 1 USD).
+  await addColumn("properties", "bank_account_name", "TEXT");
+  await addColumn("properties", "bank_account_number", "TEXT");
+  await addColumn("properties", "fx_rate_sdg", "REAL");
+  // Placeholder account until the hotel's real details are entered under Properties.
+  await db.prepare(`
+    UPDATE properties SET bank_account_name = 'Kanon Hotel', bank_account_number = '0012 3456 7890'
+    WHERE bank_account_number IS NULL`).run();
+
   // One-time migration: earlier versions seeded the Saudi property as Jeddah.
   await db.prepare(`
     UPDATE properties SET name = 'Kanon Hotel Makkah', city = 'Makkah'

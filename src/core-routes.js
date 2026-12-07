@@ -44,14 +44,18 @@ function registerCoreRoutes(app) {
   });
 
   app.put("/api/properties/:id", requireAuth, requireAdmin, async (req, res) => {
-    const { name, city, country, address, phone, currency, timezone } = req.body || {};
+    const { name, city, country, address, phone, currency, timezone,
+            bank_account_name, bank_account_number, fx_rate_sdg } = req.body || {};
     const p = (await db.prepare("SELECT * FROM properties WHERE id = ?").get(req.params.id));
     if (!p) return res.status(404).json({ error: "Property not found" });
+    const rate = fx_rate_sdg === undefined || fx_rate_sdg === "" ? p.fx_rate_sdg : Number(fx_rate_sdg) || null;
     (await db.prepare(`
-      UPDATE properties SET name=?, city=?, country=?, address=?, phone=?, currency=?, timezone=?
+      UPDATE properties SET name=?, city=?, country=?, address=?, phone=?, currency=?, timezone=?,
+        bank_account_name=?, bank_account_number=?, fx_rate_sdg=?
       WHERE id=?`)
       .run(name ?? p.name, city ?? p.city, country ?? p.country, address ?? p.address,
-           phone ?? p.phone, currency ?? p.currency, timezone ?? p.timezone, p.id));
+           phone ?? p.phone, currency ?? p.currency, timezone ?? p.timezone,
+           bank_account_name ?? p.bank_account_name, bank_account_number ?? p.bank_account_number, rate, p.id));
     res.json({ ok: true });
   });
 
