@@ -41,6 +41,12 @@
   button:disabled { opacity: .6; cursor: wait; }
   .error { margin: 0; min-height: 1em; color: #A3261B; font-size: 14px; }
   .help { margin: 0; font-size: 13px; color: var(--soft); line-height: 1.5; }
+  .demo-box { background: #F3EAD6; color: #4A3A14; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5;
+    display: flex; flex-direction: column; gap: 8px; }
+  .demo-box button { height: auto; min-height: 40px; background: #fff; color: var(--navy); border: 1px solid #D9C79E; font-size: 14px;
+    font-weight: 600; text-align: left; padding: 8px 12px; }
+  .demo-box button:hover { background: #fff; border-color: var(--navy); }
+  .demo-box a { color: var(--navy); font-weight: 700; }
   .steps { margin: 0; padding-left: 20px; line-height: 1.7; color: var(--navy); }
   .go { display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 10px; background: var(--navy);
     color: var(--ivory); font-weight: 700; text-decoration: none; }
@@ -108,6 +114,21 @@
       '<p class="help">The button works on the computer where the back office is running.</p>';
     return;
   }
+
+  // Demo server: show the demo logins so reviewers can sign in.
+  fetch("/api/public/demo").then((r) => r.json()).then((d) => {
+    if (!d.demo) return;
+    const box = document.createElement("div");
+    box.className = "demo-box";
+    box.innerHTML = "<span><strong>Demo version</strong> · sample data, resets automatically</span>" +
+      d.users.map((u) => `<button type="button" data-email="${u.email}">${u.role === "manager" ? "Manager" : "Front desk"}: ${u.email}</button>`).join("") +
+      `<span>Password: <b>${d.password}</b> · <a href="../demo.html">What to try</a></span>`;
+    $("#staff-login").prepend(box);
+    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      $("#staff-email").value = b.dataset.email;
+      $("#staff-password").value = d.password;
+    }));
+  }).catch(() => {});
 
   // Already signed in? Go straight to the back office.
   if (localStorage.getItem("hms_token")) { location.replace("/admin"); return; }

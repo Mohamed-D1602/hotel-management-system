@@ -1,21 +1,24 @@
-# Render Blueprint: one-click setup of the Kanon hotel server.
+# Render Blueprint — FREE DEMO for management review.
 # Render → New → Blueprint → pick this repository. Render reads this file.
+#
+# Free plan: no permanent disk, so the database is rebuilt with fictional sample
+# data every time the service restarts (it also sleeps after 15 minutes idle and
+# takes about a minute to wake). That suits a demo; it is NOT for real bookings.
+#
+# For the real hotel later: change plan to "starter", remove DEMO_MODE, and add
+#   - key: DATA_DIR           value: /var/data
+#   - key: ADMIN_PASSWORD     sync: false
+#   disk: { name: hotel-data, mountPath: /var/data, sizeGB: 1 }
 services:
   - type: web
-    name: kanon-hotels
+    name: kanon-hotels-demo
     runtime: node
-    plan: starter            # paid plan: needed for the disk, and it never sleeps
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
-      - key: DATA_DIR
-        value: /var/data     # the SQLite database lives on the disk below
-      - key: ADMIN_PASSWORD
-        sync: false          # Render asks you for this; it is never stored in GitHub
+      - key: DEMO_MODE
+        value: "1"
       - key: PUBLIC_ORIGINS
         value: https://mohamed-d1602.github.io
-    disk:
-      name: hotel-data
-      mountPath: /var/data
-      sizeGB: 1
