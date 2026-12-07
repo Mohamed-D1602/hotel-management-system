@@ -204,9 +204,10 @@ function registerRequestRoutes(app) {
     if (!type) return res.status(400).json({ error: "Choose a room type for this reservation" });
 
     const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
-    const rooms = Math.max(1, Math.min(30, Number(d.rooms) || 1));
+    const rooms = Math.max(1, Math.min(30, Number(b.rooms) || Number(d.rooms) || 1));
+    const rate = Number(b.nightly_rate) > 0 ? Number(b.nightly_rate) : type.base_rate;
     const adults = Math.max(1, Number(d.adults) || 1), children = Math.max(0, Number(d.children) || 0);
-    const notes = [`Website request ${r.ref || ""}`.trim(), rooms > 1 ? `${rooms} rooms requested` : "",
+    const notesFor = (i) => [`Website request ${r.ref || ""}`.trim(), rooms > 1 ? `Room ${i} of ${rooms}` : "",
                    d.extras ? `Arrangements: ${d.extras}` : "", d.notes ? `Notes: ${d.notes}` : ""]
       .filter(Boolean).join(" · ");
 
@@ -216,19 +217,27 @@ function registerRequestRoutes(app) {
         "INSERT INTO guests (full_name, email, phone, nationality, notes) VALUES (?, ?, ?, ?, ?)")
         .run(d.name || "Website guest", d.email || null, d.whatsapp || null, d.nationality || null, "From website request"))
         .lastInsertRowid;
-      const resId = (await db.prepare(`
-        INSERT INTO reservations (code, property_id, room_type_id, guest_id, check_in, check_out,
-          adults, children, nightly_rate, total, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(reservationCode(), r.property_id, type.id, guestId, checkIn, checkOut, adults, children,
-             type.base_rate, type.base_rate * nights, notes)).lastInsertRowid;
+      const made = [];
+      for (let i = 1; i <= rooms; i++) {
+        const code = reservationCode();
+        const id = (await db.prepare(`
+          INSERT INTO reservations (code, property_id, room_type_id, guest_id, check_in, check_out,
+            adults, children, nightly_rate, total, notes)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(code, r.property_id, type.id, guestId, checkIn, checkOut,
+               i === 1 ? adults : 1, i === 1 ? children : 0, rate, rate * nights, notesFor(i))).lastInsertRowid;
+        made.push({ id, code });
+      }
       (await db.prepare("UPDATE website_requests SET status='handled', reservation_id=?, handled_by=? WHERE id=?")
-        .run(resId, req.user.name, r.id));
-      return resId;
+        .run(made[0].id, req.user.name, r.id));
+      return made;
     });
-    const resId = (await tx());
+    const made = (await tx());
     (await logActivity(r.property_id, req.user.name, "booking_created", `From website request ${r.ref || ""} · ${d.name || ""}`));
-    res.status(201).json({ ok: true, reservation_id: resId });
+    res.status(201).json({ ok: true, reservation_id: made[0].id, reservations: made,
+      codes: made.map((x) => x.code), nights, nightly_rate: rate, total: rate * nights * made.length,
+      room_type: type.name, check_in: checkIn, check_out: checkOut, guest_name: d.name || "",
+      whatsapp: d.whatsapp || "", extras: d.extras || "" });
   });
 }
 

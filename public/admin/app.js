@@ -537,7 +537,8 @@ async function reservationAction(act, id, list) {
     if (act === "check-in") {
       if (r.room_id) {
         await api(`/api/reservations/${id}/check-in`, { method: "POST", body: {} });
-        toast(`Checked in ${r.guest_name}`);
+        refreshPage();
+        return afterCheckIn(r, r.room_number);
       } else {
         return assignRoomAndCheckIn(r);
       }
@@ -565,21 +566,43 @@ async function assignRoomAndCheckIn(r) {
   const p = currentProperty();
   const { rooms } = await api(
     `/api/properties/${p.id}/availability?check_in=${r.check_in}&check_out=${r.check_out}`);
-  const options = rooms.filter((x) => x.room_type_id === r.room_type_id);
-  const pool = options.length ? options : rooms;
+  const sameType = rooms.filter((x) => x.room_type_id === r.room_type_id);
+  const pool = sameType.length ? sameType : rooms;
   if (!pool.length) return toast("No rooms free for these dates", true);
+  const hkLabel = { clean: "clean", inspected: "inspected ✓", dirty: "needs cleaning" };
 
-  openModal(`Assign a room — ${r.guest_name}`, `
+  openModal(`Check in — ${r.guest_name}`, `
+    <p style="margin-top:0" class="g-meta">${esc(r.code)} · ${esc(r.check_in)} → ${esc(r.check_out)} · ${esc(r.room_type_name || "")}</p>
     <label>Room
       <select name="room_id" required>
-        ${pool.map((x) => `<option value="${x.id}">Room ${esc(x.number)} — ${esc(x.room_type_name)}</option>`).join("")}
+        ${pool.map((x) => `<option value="${x.id}" data-hk="${x.housekeeping}">Room ${esc(x.number)} — ${esc(x.room_type_name)} · ${hkLabel[x.housekeeping] || x.housekeeping}</option>`).join("")}
       </select>
-    </label>`,
+    </label>
+    ${sameType.length ? "" : `<p class="g-meta">No ${esc(r.room_type_name || "")} room is free, so all free rooms are listed.</p>`}
+    <p id="hk-warn" class="form-error" style="min-height:0"></p>`,
     async (fd, close) => {
-      await api(`/api/reservations/${r.id}/check-in`, {
-        method: "POST", body: { room_id: Number(fd.get("room_id")) } });
-      close(); toast(`Checked in ${r.guest_name}`); refreshPage();
+      const roomId = Number(fd.get("room_id"));
+      await api(`/api/reservations/${r.id}/check-in`, { method: "POST", body: { room_id: roomId } });
+      close(); refreshPage();
+      afterCheckIn(r, pool.find((x) => x.id === roomId)?.number);
     }, "Check in");
+  const sel = $('#modal-root [name="room_id"]');
+  const warn = () => { $("#hk-warn").textContent = sel.selectedOptions[0]?.dataset.hk === "dirty"
+    ? "This room has not been cleaned yet. Choose a clean room, or have housekeeping finish it first." : ""; };
+  sel.addEventListener("change", warn); warn();
+}
+
+// Next steps once a guest is in: registration card and deposit.
+function afterCheckIn(r, roomNumber) {
+  openModal(`Welcome, ${r.guest_name}`, `
+    <p style="margin-top:0">Checked in${roomNumber ? ` to room <b>${esc(roomNumber)}</b>` : ""}. Next:</p>
+    <div class="row-actions">
+      <a class="btn btn-primary" href="/admin/registration.html?id=${r.id}" target="_blank" rel="noopener">1 · Registration card</a>
+      <button type="button" class="btn" id="ac-pay">2 · Take a deposit</button>
+    </div>
+    <p class="g-meta">The registration card opens filled in from the booking. The guest checks the details and signs the printed copy.</p>`,
+    async (fd, close) => close(), "Done");
+  $("#ac-pay").addEventListener("click", () => { $("#modal-root").innerHTML = ""; paymentsModal(r); });
 }
 
 async function paymentsModal(r) {
@@ -1126,25 +1149,69 @@ async function convertRequestModal(r) {
   const p = currentProperty();
   const types = await api(`/api/properties/${p.id}/room-types`);
   const d = r.data || {};
-  const guess = types.find((t) => (d.room || "").toLowerCase().startsWith(t.name.toLowerCase().split(" (")[0]));
+  const guess = types.find((t) => (d.room || "").toLowerCase().startsWith(t.name.toLowerCase().split(" (")[0]))
+    || types[0];
   openModal(`Create reservation — ${r.name || "guest"}`, `
-    <p style="margin:0 0 8px">${esc(r.summary || "")}</p>
+    <p style="margin:0 0 6px"><b>${esc(r.summary || "")}</b></p>
+    ${d.extras || d.notes ? `<p class="req-msg" style="margin:0 0 14px">${d.extras ? "Arrangements: " + esc(d.extras) : ""}${d.extras && d.notes ? "\n" : ""}${d.notes ? "Notes: " + esc(d.notes) : ""}</p>` : ""}
     <div class="grid-2">
       <label>Check-in<input type="date" name="check_in" value="${esc(d.check_in || "")}" required></label>
       <label>Check-out<input type="date" name="check_out" value="${esc(d.check_out || "")}" required></label>
     </div>
     <label>Room type
       <select name="room_type_id" required>
-        ${types.map((t) => `<option value="${t.id}" ${guess && guess.id === t.id ? "selected" : ""}>${esc(t.name)}${t.base_rate ? " — " + money(t.base_rate) + "/night" : ""}</option>`).join("")}
+        ${types.map((t) => `<option value="${t.id}" data-rate="${t.base_rate}" ${guess && guess.id === t.id ? "selected" : ""}>${esc(t.name)}${t.base_rate ? " — " + money(t.base_rate) + "/night" : ""}</option>`).join("")}
       </select>
     </label>
-    <p style="margin:8px 0 0;font-size:13px;color:#555">Creates the guest (or uses the one with this WhatsApp number) and a reservation with status
-      <b>booked</b>. Reply to the guest on WhatsApp to confirm.</p>`,
+    <div class="grid-2">
+      <label>Nightly rate (${esc(p.currency || "")})<input type="number" name="nightly_rate" min="0" step="0.01" value="${guess ? guess.base_rate : ""}" required></label>
+      <label>Rooms<input type="number" name="rooms" min="1" max="30" value="${Number(d.rooms) || 1}" required></label>
+    </div>
+    <p class="g-meta" style="margin:4px 0 0">Change the rate for a corporate or negotiated price. One reservation is created per room.
+      The guest is matched by WhatsApp number, or created.</p>`,
     async (fd, close) => {
-      await api(`/api/requests/${r.id}/convert`, { method: "POST", body: Object.fromEntries(fd) });
-      close(); toast("Reservation created — find it under Reservations");
-      renderRequests(); updateRequestBadge();
+      const out = await api(`/api/requests/${r.id}/convert`, { method: "POST", body: Object.fromEntries(fd) });
+      close(); updateRequestBadge(); renderRequests();
+      confirmOnWhatsApp(out);
     }, "Create reservation");
+  const modal = $("#modal-root");
+  $('[name="room_type_id"]', modal).addEventListener("change", (e) => {
+    $('[name="nightly_rate"]', modal).value = e.target.selectedOptions[0]?.dataset.rate || "";
+  });
+}
+
+// Step after booking: send the guest a ready-written confirmation on WhatsApp.
+function confirmOnWhatsApp(b) {
+  const p = currentProperty();
+  const nice = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const rooms = b.codes.length;
+  const text = [
+    `Dear ${b.guest_name || "guest"},`,
+    ``,
+    `Thank you for choosing ${p.name}. Your booking is confirmed:`,
+    `• Booking no.: ${b.codes.join(", ")}`,
+    `• Check-in: ${nice(b.check_in)} (from 2:00 pm)`,
+    `• Check-out: ${nice(b.check_out)} (by 12:00 noon)`,
+    `• ${rooms > 1 ? rooms + " × " : ""}${b.room_type} · ${b.nights} night${b.nights > 1 ? "s" : ""}`,
+    `• Rate: ${money(b.nightly_rate)} per night · total ${money(b.total)}`,
+    b.extras ? `• Arranged: ${b.extras}` : "",
+    ``,
+    `Please bring your passport or ID for registration. Reply here if your plans change.`,
+    ``,
+    `حجزك مؤكد. رقم الحجز: ${b.codes.join("، ")} · نتطلع لاستقبالك.`,
+    `${p.name}`,
+  ].filter((x, i, a) => !(x === "" && a[i - 1] === "")).filter((x) => x !== null).join("\n");
+  const digits = String(b.whatsapp || "").replace(/\D/g, "");
+  openModal("Reservation created", `
+    <p style="margin-top:0">Booking <b>${esc(b.codes.join(", "))}</b> for ${esc(b.guest_name || "the guest")} · total <b>${money(b.total)}</b>.</p>
+    <label>Confirmation message (edit if needed)<textarea name="msg" rows="12">${esc(text)}</textarea></label>
+    ${digits ? "" : `<p class="g-meta">This request has no WhatsApp number. Copy the message and send it another way.</p>`}`,
+    async (fd, close) => {
+      const msg = fd.get("msg");
+      if (digits) window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      else await navigator.clipboard?.writeText(msg).catch(() => {});
+      close(); toast(digits ? "WhatsApp opened with the confirmation" : "Message copied");
+    }, digits ? "Send on WhatsApp" : "Copy message");
 }
 
 // Demo server: show a banner so nobody mistakes it for the live system.

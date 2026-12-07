@@ -46,6 +46,10 @@ async function loadReservation(id) {
 async function prefill(r) {
   const paid = (await db.prepare(
     "SELECT COALESCE(SUM(amount),0) AS s FROM payments WHERE reservation_id = ?").get(r.id)).s;
+  const receipts = (await db.prepare(
+    "SELECT reference FROM payments WHERE reservation_id = ? AND reference IS NOT NULL AND reference != '' ORDER BY paid_at")
+    .all(r.id)).map((x) => x.reference).join(", ");
+  const remarks = String(r.notes || "").split(" · ").filter((x) => !/^Website request|^Room \d+ of/.test(x)).join("\n");
   return {
     rooms_count: "1",
     pax: String((r.adults || 0) + (r.children || 0)),
@@ -64,8 +68,19 @@ async function prefill(r) {
     reservation_date: (r.created_at || "").slice(0, 10),
     reservation_no: r.code,
     advance_paid: paid ? `${paid} ${r.currency}` : "",
+    advance_receipt_no: receipts,
     payment_method: "cash",
+    remarks,
   };
+}
+
+// A saved card wins, except for blanks that later facts can fill (payments taken after saving).
+async function cardData(r, card) {
+  const pre = await prefill(r);
+  if (!card) return pre;
+  const saved = JSON.parse(card.data);
+  for (const k of ["advance_paid", "advance_receipt_no", "room_no"]) if (!saved[k] && pre[k]) saved[k] = pre[k];
+  return { ...pre, ...saved };
 }
 
 function registerRegistrationRoutes(app) {
@@ -79,7 +94,7 @@ function registerRegistrationRoutes(app) {
       reg_no: card ? card.reg_no : null,
       saved: !!card,
       updated_at: card ? card.updated_at : null,
-      data: card ? { ...(await prefill(r)), ...JSON.parse(card.data) } : (await prefill(r)),
+      data: await cardData(r, card),
     });
   });
 
