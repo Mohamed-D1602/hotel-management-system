@@ -12,6 +12,22 @@ const { registerRegistrationRoutes } = require("./src/registration-routes");
 
 const app = express();
 app.use(express.json());
+
+// The public website on GitHub Pages calls the booking API from another address.
+// Allow that (and only the public, no-login endpoints) from the listed origins.
+const PUBLIC_ORIGINS = (process.env.PUBLIC_ORIGINS || "https://mohamed-d1602.github.io")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+app.use("/api/public", (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && PUBLIC_ORIGINS.includes(origin)) {
+    res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 registerAuthRoutes(app);

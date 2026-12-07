@@ -2,8 +2,8 @@
 (function () {
   const $ = (s) => document.querySelector(s);
 
-  // On GitHub Pages there is no server: keep visitors on this page instead of sending them to booking pages that cannot work.
-  const preview = /github\.io$/.test(location.hostname);
+  // On GitHub Pages with no hotel server configured yet: keep visitors on this page instead of sending them to booking pages that cannot work.
+  const preview = window.KANON_STATIC_ONLY;
   if (preview) {
     document.querySelectorAll('a[href="book"]').forEach((a) => a.setAttribute("href", "#rooms"));
     $(".search").addEventListener("submit", (e) => {
@@ -36,7 +36,7 @@
   });
 
   // Hotel list from the live system (the search form hands it to /book)
-  fetch("/api/public/properties")
+  fetch((window.KANON_API || "") + "/api/public/properties")
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((props) => {
       if (!Array.isArray(props) || !props.length) return;

@@ -316,3 +316,4 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{
   html{scroll-behavior:auto}
   .navbtn::after{display:none}
 }
+.foot a { color: inherit; }

@@ -1,0 +1,21 @@
+# Render Blueprint: one-click setup of the Kanon hotel server.
+# Render → New → Blueprint → pick this repository. Render reads this file.
+services:
+  - type: web
+    name: kanon-hotels
+    runtime: node
+    plan: starter            # paid plan: needed for the disk, and it never sleeps
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATA_DIR
+        value: /var/data     # the SQLite database lives on the disk below
+      - key: ADMIN_PASSWORD
+        sync: false          # Render asks you for this; it is never stored in GitHub
+      - key: PUBLIC_ORIGINS
+        value: https://mohamed-d1602.github.io
+    disk:
+      name: hotel-data
+      mountPath: /var/data
+      sizeGB: 1

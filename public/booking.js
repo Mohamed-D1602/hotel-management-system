@@ -9,8 +9,8 @@ let properties = [];
 let currentSearch = null;
 
 const ROOM_IMAGES = [
-  "/img/room-suite.jpg", "/img/room-double.jpg", "/img/cafe-lounge.jpg",
-  "/img/conference-1.jpg", "/img/bathroom.jpg", "/img/conference-2.jpg",
+  "img/room-suite.jpg", "img/room-double.jpg", "img/cafe-lounge.jpg",
+  "img/conference-1.jpg", "img/bathroom.jpg", "img/conference-2.jpg",
 ];
 
 function currency() {
@@ -22,7 +22,7 @@ function money(v) {
 }
 
 async function api(path, options = {}) {
-  const res = await fetch(path, {
+  const res = await fetch((window.KANON_API || "") + path, {
     ...options,
     headers: { "Content-Type": "application/json" },
     body: options.body ? JSON.stringify(options.body) : undefined,

@@ -82,12 +82,15 @@
   </main>
 </div>
 
+<script src="../config.js"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
 
-  // GitHub Pages preview: there is no server to sign in to.
+  // GitHub Pages: staff sign in on the hotel server's own address.
   if (/github\.io$/.test(location.hostname)) {
+    var api = window.KANON_API;
+    if (api) { location.replace(api + "/staff/"); return; }
     $("#staff-error").textContent = "This is a website preview. Staff sign in on the live hotel system.";
     $("#staff-submit").disabled = true;
     $("#staff-property").innerHTML = '<option>Kanon Hotel Khartoum</option>';

@@ -108,6 +108,29 @@ src/public-routes.js       Public booking API (no login)
 data/                      SQLite database (created at runtime, git-ignored)
 ```
 
+## Going live
+
+The system has two halves:
+
+| Where | What | Address |
+|---|---|---|
+| **GitHub Pages** | The public website (home page + booking pages) | `https://mohamed-d1602.github.io/hotel-management-system/` |
+| **Render** | The hotel server: booking API, database, staff back office | `https://<your-service>.onrender.com` |
+
+The website on GitHub Pages calls the server for live availability and bookings,
+so bookings land straight in the front desk.
+
+1. **Create the server on Render:** Render → **New → Blueprint** → choose this repository.
+   Render reads `render.yaml` (Starter plan + 1 GB disk for the database) and asks you
+   for `ADMIN_PASSWORD`. Type a strong password there (10+ characters).
+2. **Connect the website:** when Render shows the service address, put it in
+   `public/config.js` (`RENDER_URL`) and commit. GitHub Pages rebuilds in a minute or two.
+3. **Staff** sign in at `https://<your-service>.onrender.com/staff` (the website's
+   *Staff login* button takes them there).
+
+`PUBLIC_ORIGINS` (set in `render.yaml`) lists the websites allowed to use the public
+booking API from another address.
+
 ## Pushing to GitHub
 
 From inside this folder:
