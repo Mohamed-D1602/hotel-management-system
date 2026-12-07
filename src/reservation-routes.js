@@ -27,7 +27,7 @@ function registerReservationRoutes(app) {
       return res.status(400).json({ error: "Provide valid check_in and check_out dates (check_out after check_in)" });
     }
     const rooms = (await db.prepare(`
-      SELECT r.id, r.number, r.floor, t.id AS room_type_id, t.name AS room_type_name,
+      SELECT r.id, r.number, r.floor, r.housekeeping, t.id AS room_type_id, t.name AS room_type_name,
              t.base_rate, t.capacity
       FROM rooms r JOIN room_types t ON t.id = r.room_type_id
       WHERE r.property_id = ? AND r.status != 'out_of_service'
@@ -35,7 +35,7 @@ function registerReservationRoutes(app) {
           SELECT room_id FROM reservations
           WHERE property_id = ? AND room_id IS NOT NULL AND ${OVERLAP_SQL}
         )
-      ORDER BY t.base_rate, LENGTH(r.number), r.number`)
+      ORDER BY t.base_rate, CASE r.housekeeping WHEN 'dirty' THEN 1 ELSE 0 END, LENGTH(r.number), r.number`)
       .all(req.params.id, req.params.id, check_out, check_in));
     res.json({ nights: nightsBetween(check_in, check_out), rooms });
   });

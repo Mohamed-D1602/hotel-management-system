@@ -75,6 +75,10 @@
   api(`/api/reservations/${id}/registration`)
     .then((d) => {
       fill(d.data);
+      if (!d.saved && !form.arrival_time.value && d.reservation.status === "checked_in") {
+        const now = new Date();
+        form.arrival_time.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      }
       if (d.reservation.property_name) $("#h-name").textContent = d.reservation.property_name.replace(/ Khartoum$/, "");
       $("#reg-no").textContent = d.reg_no ? fmtReg(d.reg_no) : "(on save)";
       status(d.saved ? `Reg. No. ${fmtReg(d.reg_no)} · last saved ${d.updated_at} UTC`
