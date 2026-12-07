@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Conference & meeting halls — Kanon Hotels</title>
+<meta name="description" content="Request one of Kanon Hotel's four halls for a conference, meeting, workshop or celebration." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="home.css" />
+<link rel="stylesheet" href="request.css" />
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./">
+      <span class="brand-en">KANON</span>
+      <span class="brand-sub">HOTELS</span>
+      <span class="brand-ar" lang="ar">فنادق كنون</span>
+    </a>
+    <nav class="menu" aria-label="Main">
+      <a href="request.html">Rooms</a>
+      <a href="delegation.html">Delegations</a>
+      <a href="conference.html">Halls</a>
+      <a href="dining.html">Dining</a>
+      <a href="https://wa.me/249912390666" class="pill pill-line" target="_blank" rel="noopener">WhatsApp us</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap req">
+  <div class="req-intro">
+    <p class="kicker">MEETINGS & EVENTS</p>
+    <h1>Book a hall</h1>
+    <p>Four halls for conferences, meetings, workshops and celebrations. Tell us what you are planning and we reply on WhatsApp with availability and a quote.</p>
+    <p class="req-ar" lang="ar" dir="rtl">طلب حجز قاعة اجتماعات أو مناسبات</p>
+  </div>
+
+  <div class="req-layout">
+    <form class="req-card" novalidate data-wa="249912390666" data-title="Conference hall request — Kanon Hotel Khartoum" data-prefix="KC">
+      <fieldset>
+        <legend>Your event</legend>
+        <div class="row-2">
+          <label>Hall
+            <select name="hall" data-msg="Hall">
+              <option>Kanon Hall</option><option>Dan Hall</option><option>Bawga Hall</option>
+              <option>VIP Meeting Hall</option><option>Not sure, please advise</option>
+            </select></label>
+          <label>Type of event
+            <select name="event_type" data-msg="Event type">
+              <option>Conference</option><option>Meeting</option><option>Workshop / training</option>
+              <option>Wedding</option><option>Celebration / party</option><option>Other</option>
+            </select></label>
+        </div>
+        <div class="row-2">
+          <label>Event date<input type="date" name="date" id="c-date" data-msg="Event date" data-default="tomorrow" required /></label>
+          <label>Last day <span class="req-hint">for events over several days</span>
+            <input type="date" name="end_date" id="c-end" data-msg="Last day" data-after="c-date" data-after-same /></label>
+        </div>
+        <div class="row-3">
+          <label>Start time<input type="time" name="start" data-msg="Start time" value="09:00" required /></label>
+          <label>End time<input type="time" name="end" data-msg="End time" value="17:00" required /></label>
+          <label>Attendees<input type="number" name="attendees" data-msg="Attendees" min="1" value="30" required /></label>
+        </div>
+        <label>Seating layout
+          <select name="layout" data-msg="Layout">
+            <option>Theatre (rows of chairs)</option><option>Classroom (tables facing front)</option>
+            <option>U-shape</option><option>Boardroom (one table)</option><option>Banquet (round tables)</option>
+            <option>Not sure, please advise</option>
+          </select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Catering &amp; equipment</legend>
+        <div class="checks" data-group="catering" data-group-label="Catering">
+          <label class="check"><input type="checkbox" name="catering" value="Coffee break (morning)" /> Coffee break (morning)</label>
+          <label class="check"><input type="checkbox" name="catering" value="Coffee break (afternoon)" /> Coffee break (afternoon)</label>
+          <label class="check"><input type="checkbox" name="catering" value="Lunch" /> Lunch</label>
+          <label class="check"><input type="checkbox" name="catering" value="Dinner" /> Dinner</label>
+          <label class="check"><input type="checkbox" name="catering" value="Water & soft drinks" /> Water & soft drinks</label>
+        </div>
+        <div class="checks" data-group="equipment" data-group-label="Equipment">
+          <label class="check"><input type="checkbox" name="equipment" value="Projector & screen" /> Projector & screen</label>
+          <label class="check"><input type="checkbox" name="equipment" value="Microphones & sound" /> Microphones & sound</label>
+          <label class="check"><input type="checkbox" name="equipment" value="Flip chart" /> Flip chart</label>
+          <label class="check"><input type="checkbox" name="equipment" value="Stage / podium" /> Stage / podium</label>
+          <label class="check"><input type="checkbox" name="equipment" value="Wi-Fi for attendees" /> Wi-Fi for attendees</label>
+        </div>
+        <div class="checks" data-group="rooms" data-group-label="Accommodation">
+          <label class="check"><input type="checkbox" name="rooms" value="Rooms needed for some attendees" /> Rooms needed for some attendees</label>
+        </div>
+        <label>Anything else we should know
+          <textarea name="notes" data-msg="Notes" rows="3" placeholder="Agenda, dietary needs, decoration, interpretation, rooms needed…"></textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>Contact details</legend>
+        <div class="row-2">
+          <label>Organisation<input type="text" name="org" data-msg="Organisation" required /></label>
+          <label>Job title <span class="req-hint">optional</span><input type="text" name="title" data-msg="Job title" /></label>
+        </div>
+        <label>Contact name<input type="text" name="name" data-msg="Contact name" autocomplete="name" required /></label>
+        <div class="row-2">
+          <label>WhatsApp number <span class="req-hint">for your confirmation</span>
+            <input type="tel" name="whatsapp" data-msg="WhatsApp" data-kind="phone" autocomplete="tel" placeholder="+249 …" required /></label>
+          <label>Email <span class="req-hint">optional</span>
+            <input type="email" name="email" data-msg="Email" autocomplete="email" /></label>
+        </div>
+      </fieldset>
+
+      <p class="req-error" id="req-error" role="alert"></p>
+      <button type="submit" class="req-submit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12Z"/></svg>
+        Send request on WhatsApp</button>
+      <p class="req-small">This opens WhatsApp with your request written out. Press <strong>Send</strong> there to reach us.
+        This is a request: we confirm with you on WhatsApp.</p>
+    </form>
+
+    <aside class="req-summary">
+      <h2>Our halls</h2>
+      <ul class="side-list">
+        <li>Kanon Hall</li>
+        <li>Dan Hall</li>
+        <li>Bawga Hall</li>
+        <li>VIP Meeting Hall</li>
+      </ul>
+      <p class="req-small">Capacity, layout and catering prices are confirmed on WhatsApp.</p>
+      <div class="req-contact">
+        <strong>Prefer to talk to us?</strong>
+        <a href="tel:+249183595959">+249 183 59 59 59</a>
+        <a href="https://wa.me/249912390666" target="_blank" rel="noopener">WhatsApp +249 91 239 0666</a>
+      </div>
+    </aside>
+  </div>
+
+  <section class="req-done" id="req-done" hidden>
+    <h2>Your request is ready</h2>
+    <p>WhatsApp has opened with your request. <strong>Press Send</strong> to reach our team.
+      Your reference is <strong id="done-ref"></strong>.</p>
+    <p>WhatsApp didn't open? <a id="done-link" href="#" target="_blank" rel="noopener">Open it again</a>, or message
+      <a href="https://wa.me/249912390666" target="_blank" rel="noopener">+249 91 239 0666</a> and quote your reference.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-line">
+    <span>© <span id="year">2026</span> Kanon Group · 15th Street, Al-Amarat, Khartoum · <a href="tel:+249183595959">+249 183 59 59 59</a></span>
+  </div>
+</footer>
+
+<script src="wa-request.js"></script>
+</body>
+</html>

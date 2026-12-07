@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Restaurant booking — Kanon Hotels</title>
+<meta name="description" content="Book a table at Dan Restaurant, Bawga Coffee Shop or Kanon Café at Kanon Hotel Khartoum." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="home.css" />
+<link rel="stylesheet" href="request.css" />
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./">
+      <span class="brand-en">KANON</span>
+      <span class="brand-sub">HOTELS</span>
+      <span class="brand-ar" lang="ar">فنادق كنون</span>
+    </a>
+    <nav class="menu" aria-label="Main">
+      <a href="request.html">Rooms</a>
+      <a href="delegation.html">Delegations</a>
+      <a href="conference.html">Halls</a>
+      <a href="dining.html">Dining</a>
+      <a href="https://wa.me/249912390666" class="pill pill-line" target="_blank" rel="noopener">WhatsApp us</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap req">
+  <div class="req-intro">
+    <p class="kicker">DINING</p>
+    <h1>Book a table</h1>
+    <p>Dan Restaurant serves Indian and international cuisine; Bawga Coffee Shop and Kanon Café are open through the day. Request a table and we confirm on WhatsApp.</p>
+    <p class="req-ar" lang="ar" dir="rtl">حجز طاولة في المطعم</p>
+  </div>
+
+  <div class="req-layout">
+    <form class="req-card" novalidate data-wa="249912390666" data-title="Table booking request — Kanon Hotel Khartoum" data-prefix="KT">
+      <fieldset>
+        <legend>Your table</legend>
+        <label>Restaurant
+          <select name="venue" data-msg="Restaurant">
+            <option>Dan Restaurant (Indian &amp; international)</option><option>Bawga Coffee Shop</option><option>Kanon Café</option>
+          </select></label>
+        <div class="row-3">
+          <label>Date<input type="date" name="date" data-msg="Date" data-default="today" required /></label>
+          <label>Time<input type="time" name="time" data-msg="Time" value="19:30" required /></label>
+          <label>Guests<input type="number" name="guests" data-msg="Guests" min="1" value="2" required /></label>
+        </div>
+        <div class="row-2">
+          <label>Occasion <span class="req-hint">optional</span>
+            <select name="occasion" data-msg="Occasion">
+              <option value="">None</option><option>Birthday</option><option>Anniversary</option>
+              <option>Business meal</option><option>Family gathering</option><option>Other</option>
+            </select></label>
+          <label>Staying at the hotel? <span class="req-hint">optional</span>
+            <input type="text" name="room" data-msg="Hotel room" placeholder="Room number" /></label>
+        </div>
+        <div class="checks" data-group="seating" data-group-label="Seating">
+          <label class="check"><input type="checkbox" name="seating" value="Quiet table" /> Quiet table</label>
+          <label class="check"><input type="checkbox" name="seating" value="Family section" /> Family section</label>
+          <label class="check"><input type="checkbox" name="seating" value="Highchair for a child" /> Highchair for a child</label>
+        </div>
+        <label>Dietary needs or special requests
+          <textarea name="notes" data-msg="Notes" rows="3" placeholder="Allergies, vegetarian, a cake for a celebration…"></textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>Contact details</legend>
+        <label>Contact name<input type="text" name="name" data-msg="Contact name" autocomplete="name" required /></label>
+        <div class="row-2">
+          <label>WhatsApp number <span class="req-hint">for your confirmation</span>
+            <input type="tel" name="whatsapp" data-msg="WhatsApp" data-kind="phone" autocomplete="tel" placeholder="+249 …" required /></label>
+          <label>Email <span class="req-hint">optional</span>
+            <input type="email" name="email" data-msg="Email" autocomplete="email" /></label>
+        </div>
+      </fieldset>
+
+      <p class="req-error" id="req-error" role="alert"></p>
+      <button type="submit" class="req-submit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12Z"/></svg>
+        Send request on WhatsApp</button>
+      <p class="req-small">This opens WhatsApp with your request written out. Press <strong>Send</strong> there to reach us.
+        This is a request: we confirm with you on WhatsApp.</p>
+    </form>
+
+    <aside class="req-summary">
+      <h2>Our restaurants</h2>
+      <ul class="side-list">
+        <li>Dan Restaurant · Indian and international cuisine</li>
+        <li>Bawga Coffee Shop · coffee, sweets and conversation</li>
+        <li>Kanon Café · light dining through the day</li>
+      </ul>
+      <p class="req-small">Larger groups and set menus: tell us in the notes.</p>
+      <div class="req-contact">
+        <strong>Prefer to talk to us?</strong>
+        <a href="tel:+249183595959">+249 183 59 59 59</a>
+        <a href="https://wa.me/249912390666" target="_blank" rel="noopener">WhatsApp +249 91 239 0666</a>
+      </div>
+    </aside>
+  </div>
+
+  <section class="req-done" id="req-done" hidden>
+    <h2>Your request is ready</h2>
+    <p>WhatsApp has opened with your request. <strong>Press Send</strong> to reach our team.
+      Your reference is <strong id="done-ref"></strong>.</p>
+    <p>WhatsApp didn't open? <a id="done-link" href="#" target="_blank" rel="noopener">Open it again</a>, or message
+      <a href="https://wa.me/249912390666" target="_blank" rel="noopener">+249 91 239 0666</a> and quote your reference.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-line">
+    <span>© <span id="year">2026</span> Kanon Group · 15th Street, Al-Amarat, Khartoum · <a href="tel:+249183595959">+249 183 59 59 59</a></span>
+  </div>
+</footer>
+
+<script src="wa-request.js"></script>
+</body>
+</html>

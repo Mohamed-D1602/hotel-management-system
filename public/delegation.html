@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Delegation & corporate stays — Kanon Hotels</title>
+<meta name="description" content="Request rooms for an embassy, agency, NGO or company delegation at Kanon Hotel Khartoum." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="home.css" />
+<link rel="stylesheet" href="request.css" />
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./">
+      <span class="brand-en">KANON</span>
+      <span class="brand-sub">HOTELS</span>
+      <span class="brand-ar" lang="ar">فنادق كنون</span>
+    </a>
+    <nav class="menu" aria-label="Main">
+      <a href="request.html">Rooms</a>
+      <a href="delegation.html">Delegations</a>
+      <a href="conference.html">Halls</a>
+      <a href="dining.html">Dining</a>
+      <a href="https://wa.me/249912390666" class="pill pill-line" target="_blank" rel="noopener">WhatsApp us</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap req">
+  <div class="req-intro">
+    <p class="kicker">DELEGATION & CORPORATE STAYS</p>
+    <h1>Rooms for your team or delegation</h1>
+    <p>Embassies, UN agencies, NGOs and companies: tell us about your group and we reply on WhatsApp with availability, a group rate and billing options.</p>
+    <p class="req-ar" lang="ar" dir="rtl">طلب إقامة للوفود والشركات</p>
+  </div>
+
+  <div class="req-layout">
+    <form class="req-card" novalidate data-wa="249912390666" data-title="Delegation / corporate stay request — Kanon Hotel Khartoum" data-prefix="KD">
+      <fieldset>
+        <legend>Your organisation's stay</legend>
+        <label>Type of organisation
+          <select name="org_type" data-msg="Organisation type">
+            <option>Embassy / diplomatic mission</option><option>UN agency</option><option>NGO</option>
+            <option>Company</option><option>Government</option><option>Other</option>
+          </select></label>
+        <div class="row-2">
+          <label>Check-in<input type="date" name="check_in" id="d-in" data-msg="Check-in" data-default="today" required /></label>
+          <label>Check-out<input type="date" name="check_out" id="d-out" data-msg="Check-out" data-after="d-in" required /></label>
+        </div>
+        <div class="row-2">
+          <label>Number of guests<input type="number" name="guests" data-msg="Number of guests" min="1" value="5" required /></label>
+          <label>Number of rooms<input type="number" name="rooms" data-msg="Number of rooms" min="1" value="5" required /></label>
+        </div>
+        <label>Room preferences <span class="req-hint">optional</span>
+          <input type="text" name="room_mix" data-msg="Room preferences" placeholder="e.g. 3 single rooms, 2 suites for heads of delegation" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>Billing &amp; services</legend>
+        <label>How will the stay be paid?
+          <select name="billing" data-msg="Billing">
+            <option>Organisation pays all charges (company account)</option>
+            <option>Organisation pays rooms, guests pay extras</option>
+            <option>Each guest pays on departure</option>
+            <option>To discuss</option>
+          </select></label>
+        <div class="checks" data-group="services" data-group-label="Services">
+          <label class="check"><input type="checkbox" name="services" value="Airport transfers" /> Airport transfers</label>
+          <label class="check"><input type="checkbox" name="services" value="Daily breakfast" /> Daily breakfast</label>
+          <label class="check"><input type="checkbox" name="services" value="Meeting room" /> Meeting room</label>
+          <label class="check"><input type="checkbox" name="services" value="Transport during the stay" /> Transport during the stay</label>
+          <label class="check"><input type="checkbox" name="services" value="Laundry" /> Laundry</label>
+          <label class="check"><input type="checkbox" name="services" value="Invoice to the organisation" /> Invoice to the organisation</label>
+        </div>
+        <label>Anything else we should arrange
+          <textarea name="notes" data-msg="Notes" rows="3" placeholder="Arrival flights, security needs, long-stay terms, VIPs…"></textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>Contact details</legend>
+        <div class="row-2">
+          <label>Organisation<input type="text" name="org" data-msg="Organisation" required /></label>
+          <label>Job title <span class="req-hint">optional</span><input type="text" name="title" data-msg="Job title" /></label>
+        </div>
+        <label>Contact name<input type="text" name="name" data-msg="Contact name" autocomplete="name" required /></label>
+        <div class="row-2">
+          <label>WhatsApp number <span class="req-hint">for your confirmation</span>
+            <input type="tel" name="whatsapp" data-msg="WhatsApp" data-kind="phone" autocomplete="tel" placeholder="+249 …" required /></label>
+          <label>Email <span class="req-hint">optional</span>
+            <input type="email" name="email" data-msg="Email" autocomplete="email" /></label>
+        </div>
+      </fieldset>
+
+      <p class="req-error" id="req-error" role="alert"></p>
+      <button type="submit" class="req-submit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12Z"/></svg>
+        Send request on WhatsApp</button>
+      <p class="req-small">This opens WhatsApp with your request written out. Press <strong>Send</strong> there to reach us.
+        This is a request: we confirm with you on WhatsApp.</p>
+    </form>
+
+    <aside class="req-summary">
+      <h2>Why stay with Kanon</h2>
+      <ul class="side-list">
+        <li>124 en-suite rooms in Al-Amarat</li>
+        <li>Four meeting and conference halls</li>
+        <li>Dan Restaurant, Bawga Coffee Shop and Kanon Café</li>
+        <li>Gym, sauna and steam room</li>
+        <li>Consolidated invoicing for organisations</li>
+      </ul>
+      <p class="req-small">Group and long-stay rates are confirmed on WhatsApp.</p>
+      <div class="req-contact">
+        <strong>Prefer to talk to us?</strong>
+        <a href="tel:+249183595959">+249 183 59 59 59</a>
+        <a href="https://wa.me/249912390666" target="_blank" rel="noopener">WhatsApp +249 91 239 0666</a>
+      </div>
+    </aside>
+  </div>
+
+  <section class="req-done" id="req-done" hidden>
+    <h2>Your request is ready</h2>
+    <p>WhatsApp has opened with your request. <strong>Press Send</strong> to reach our team.
+      Your reference is <strong id="done-ref"></strong>.</p>
+    <p>WhatsApp didn't open? <a id="done-link" href="#" target="_blank" rel="noopener">Open it again</a>, or message
+      <a href="https://wa.me/249912390666" target="_blank" rel="noopener">+249 91 239 0666</a> and quote your reference.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-line">
+    <span>© <span id="year">2026</span> Kanon Group · 15th Street, Al-Amarat, Khartoum · <a href="tel:+249183595959">+249 183 59 59 59</a></span>
+  </div>
+</footer>
+
+<script src="wa-request.js"></script>
+</body>
+</html>
