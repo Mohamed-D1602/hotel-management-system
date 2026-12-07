@@ -16,6 +16,36 @@ const path = require("path");
 const fs = require("fs");
 const { AsyncLocalStorage } = require("async_hooks");
 
+// Common paste mistakes in DATABASE_URL: surrounding quotes or spaces, the variable
+// name pasted in front ("DATABASE_URL=postgresql://..."), or a trailing semicolon.
+function cleanDatabaseUrl(raw) {
+  let v = String(raw || "").trim();
+  v = v.replace(/^DATABASE_URL\s*=\s*/i, "").trim();
+  v = v.replace(/^["'`]+|["'`;]+$/g, "").trim();
+  return v;
+}
+
+// Explains what is wrong with a connection string without ever showing the password.
+function describeDatabaseUrl(v) {
+  if (!/^postgres(ql)?:\/\//i.test(v)) {
+    return `DATABASE_URL must start with postgresql:// but it starts with "${v.slice(0, 12).replace(/[^\w:/.-]/g, "?")}…". ` +
+      "Paste only the Session pooler line from Supabase → Connect.";
+  }
+  try {
+    const u = new URL(v);
+    const problems = [];
+    if (/\[|\]/.test(v)) problems.push("it still contains [ ] brackets: replace [YOUR-PASSWORD] including the brackets");
+    if (!u.password) problems.push("there is no password in it");
+    if (!/pooler\.supabase\.com$/.test(u.hostname) && /supabase\.co$/.test(u.hostname))
+      problems.push("it is the Direct connection; use the Session pooler line (Render can't reach the direct one)");
+    return `DATABASE_URL → user ${u.username || "?"}, host ${u.hostname || "?"}, port ${u.port || "5432"}, database ${u.pathname.slice(1) || "?"}` +
+      (problems.length ? `. Problem: ${problems.join("; ")}.` : "");
+  } catch {
+    return "DATABASE_URL is not a valid address. If your password has symbols like @ # / ?, generate a new one with letters and numbers only.";
+  }
+}
+
+if (process.env.DATABASE_URL) process.env.DATABASE_URL = cleanDatabaseUrl(process.env.DATABASE_URL);
 const USE_PG = !!process.env.DATABASE_URL;
 const txStore = new AsyncLocalStorage();
 
@@ -173,4 +203,4 @@ function makeSqlite() {
 }
 
 const db = USE_PG ? makePg() : makeSqlite();
-module.exports = { db, toPg };
+module.exports = { db, toPg, describeDatabaseUrl };
