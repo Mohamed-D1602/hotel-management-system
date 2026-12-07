@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Demo guide — Kanon Hotels system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="home.css" />
+<style>
+  .guide { max-width: 860px; padding-top: 48px; padding-bottom: 80px; }
+  .guide h1 { font-size: clamp(40px, 5vw, 58px); margin-bottom: 12px; }
+  .guide h2 { font-size: 32px; margin: 48px 0 16px; }
+  .guide p, .guide li { line-height: 1.65; }
+  .login-card { background: var(--navy); color: var(--ivory); border-radius: 18px; padding: 24px 28px; display: flex; flex-wrap: wrap; gap: 20px 40px; margin-top: 24px; }
+  .login-card div { display: flex; flex-direction: column; gap: 4px; }
+  .login-card small { color: var(--gold); letter-spacing: .14em; font-weight: 700; font-size: 12px; }
+  .login-card code { font-size: 16px; color: #fff; }
+  .login-card a { color: var(--gold); font-weight: 700; }
+  .tasks { counter-reset: t; list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .tasks li { background: #fff; border-radius: 14px; padding: 16px 20px 16px 64px; position: relative; }
+  .tasks li::before { counter-increment: t; content: counter(t); position: absolute; left: 18px; top: 16px; width: 30px; height: 30px;
+    border-radius: 50%; background: var(--gold); color: var(--navy); font-weight: 700; display: grid; place-items: center; }
+  .tasks b { display: block; }
+  .qs { background: #fff; border-radius: 14px; padding: 20px 24px 20px 44px; margin: 0; }
+  .note { background: #F3EAD6; border-radius: 12px; padding: 14px 18px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./"><span class="brand-en">KANON</span><span class="brand-sub">HOTELS</span></a>
+    <nav class="menu" aria-label="Main">
+      <a href="./">Website</a>
+      <a href="staff/" class="pill pill-gold">Open the back office</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap guide">
+  <p class="kicker">DEMO FOR MANAGEMENT REVIEW</p>
+  <h1>Kanon hotel system: what to try</h1>
+  <p>This is a working demo of the new website and back office for Kanon Hotel, 15th Street, Al-Amarat.
+    It is filled with <strong>fictional sample guests and bookings</strong>, so feel free to click anything: changes reset automatically.</p>
+  <p class="note">The demo may take up to a minute to open the first time, while the server wakes up. Please don't enter real guest details.</p>
+
+  <div class="login-card">
+    <div><small>BACK OFFICE</small><a href="staff/">Open the back office →</a></div>
+    <div><small>MANAGER LOGIN</small><code>manager@kanon.demo</code></div>
+    <div><small>FRONT DESK LOGIN</small><code>frontdesk@kanon.demo</code></div>
+    <div><small>PASSWORD (BOTH)</small><code>KanonDemo2026</code></div>
+  </div>
+
+  <h2>Things to try (about 15 minutes)</h2>
+  <ol class="tasks">
+    <li><b>The public website</b>Open the <a href="./">website</a>. Send a room request, a delegation request, a hall request and a table booking. Each one opens WhatsApp with the request written out (you don't need to press Send).</li>
+    <li><b>Dashboard</b>Sign in as the manager. Look at today's occupancy, arrivals, departures and rooms to clean.</li>
+    <li><b>Reservations</b>Open Reservations. Find a guest arriving today and check them in (choose a room).</li>
+    <li><b>Registration card</b>On a reservation, click <em>Reg. card</em>. Check it matches the paper form, fill in a passport number, then <em>Save &amp; print</em>. Also try <em>Blank reg. card</em> for walk-ins.</li>
+    <li><b>New booking</b>Create a reservation for a guest who phones in, then take a payment under <em>Payments</em>.</li>
+    <li><b>Check-out and invoice</b>Check out an in-house guest and print the invoice.</li>
+    <li><b>Housekeeping</b>See rooms marked dirty after check-out; mark one clean.</li>
+    <li><b>Front desk view</b>Sign out, then sign in as front desk and see the same work from their side.</li>
+  </ol>
+
+  <h2>Questions for your feedback</h2>
+  <ol class="qs">
+    <li>Does the registration card match how you work? Anything to add or remove?</li>
+    <li>What must the <strong>night audit</strong> show and check before the day is closed? Who signs it off?</li>
+    <li>Which daily and monthly <strong>reports</strong> do you need (revenue, occupancy, taxes, cashier)?</li>
+    <li>What should each staff group be allowed to do (front desk, cashier, housekeeping, accountant, manager)?</li>
+    <li>Which payments do you take (USD, SDG, cards, bank transfer, company accounts)? How is the exchange rate set?</li>
+    <li>Should restaurant, café and hall charges be added to the guest's room bill?</li>
+    <li>Which events should send a WhatsApp alert, and to whom?</li>
+    <li>Anything that is confusing, missing, or should be in Arabic?</li>
+  </ol>
+  <p>Please send your answers and any screenshots to the person who shared this link with you.</p>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-line"><span>Kanon Group · demo version · fictional data</span></div>
+</footer>
+</body>
+</html>

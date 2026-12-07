@@ -750,6 +750,10 @@ $("#property-switcher").addEventListener("change", (e) => {
   navigate(state.page);
 });
 
+// Demo server: show a banner so nobody mistakes it for the live system.
+fetch("/api/public/demo").then((r) => r.json())
+  .then((d) => { if (d.demo) $("#demo-banner").classList.remove("hidden"); }).catch(() => {});
+
 boot();
 
 // ---------------------------------------------------------------- housekeeping

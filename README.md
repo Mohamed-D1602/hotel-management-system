@@ -117,6 +117,14 @@ src/public-routes.js       Public booking API (no login)
 data/                      SQLite database (created at runtime, git-ignored)
 ```
 
+## Demo for management review (free)
+
+`render.yaml` sets up a **free demo** on Render: Render → **New → Blueprint** → this repository.
+With `DEMO_MODE=1` the system loads fictional sample guests and bookings and two demo logins
+(`manager@kanon.demo`, `frontdesk@kanon.demo`, password `KanonDemo2026`). The free plan has no
+permanent disk, so the demo resets to the sample data on every restart. Share
+`https://<demo-address>/demo.html`: a guide with what to try and feedback questions.
+
 ## Going live
 
 **Now (free):** the public website runs on GitHub Pages and takes **booking requests**:
