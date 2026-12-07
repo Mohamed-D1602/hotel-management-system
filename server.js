@@ -17,6 +17,7 @@ const { registerReservationRoutes } = require("./src/reservation-routes");
 const { registerPublicRoutes } = require("./src/public-routes");
 const { registerRegistrationRoutes } = require("./src/registration-routes");
 const { seedDemo, registerDemoRoutes } = require("./src/demo");
+const { registerRequestRoutes } = require("./src/request-routes");
 
 const app = express();
 app.use(express.json());
@@ -44,6 +45,7 @@ registerReservationRoutes(app);
 registerPublicRoutes(app);
 registerRegistrationRoutes(app);
 registerDemoRoutes(app);
+registerRequestRoutes(app);
 seedDemo(); // only when DEMO_MODE=1
 
 // Health check

@@ -132,6 +132,7 @@ function navigate(page) {
   const renderers = {
     dashboard: renderDashboard,
     reservations: renderReservations,
+    requests: renderRequests,
     rooms: renderRooms,
     guests: renderGuests,
     housekeeping: renderHousekeeping,
@@ -142,6 +143,7 @@ function navigate(page) {
     settings: renderSettings,
   };
   renderers[page]?.().catch((e) => toast(e.message, true));
+  updateRequestBadge();
 }
 
 // ---------------------------------------------------------------- dashboard
@@ -749,6 +751,122 @@ $("#property-switcher").addEventListener("change", (e) => {
   localStorage.setItem("hms_property", state.propertyId);
   navigate(state.page);
 });
+
+// ---------------------------------------------------------------- website requests inbox
+const REQ_TYPES = { room: "Room", delegation: "Delegation", conference: "Hall", dining: "Table", other: "Other" };
+
+async function updateRequestBadge() {
+  const p = currentProperty();
+  if (!p || !state.token) return;
+  try {
+    const { n } = await api(`/api/properties/${p.id}/requests/count`);
+    const b = $("#req-badge");
+    b.textContent = n; b.classList.toggle("hidden", !n);
+  } catch {}
+}
+setInterval(updateRequestBadge, 60000);
+
+function waLink(num) {
+  const d = String(num || "").replace(/\D/g, "");
+  return d ? `<a href="https://wa.me/${d}" target="_blank" rel="noopener">${esc(num)}</a>` : "";
+}
+
+async function renderRequests() {
+  const root = $("#page-requests");
+  const p = currentProperty();
+  if (!p) { root.innerHTML = ""; return; }
+  const status = root.dataset.filter ?? "new";
+  const list = await api(`/api/properties/${p.id}/requests${status ? `?status=${status}` : ""}`);
+
+  root.innerHTML = `
+    <div class="page-head">
+      <div><h2>Website requests</h2>
+        <p class="page-sub">Room, delegation, hall and table requests from the website. Requests sent by WhatsApp
+          from the public website: use <b>Paste from WhatsApp</b>.</p></div>
+      <button class="btn btn-primary" id="req-paste">Paste from WhatsApp</button>
+    </div>
+    <div class="toolbar">
+      <label>Show
+        <select id="req-filter">
+          ${[["new", "New"], ["handled", "Handled"], ["dismissed", "Dismissed"], ["", "All"]].map(([v, l]) =>
+            `<option value="${v}" ${v === status ? "selected" : ""}>${l}</option>`).join("")}
+        </select>
+      </label>
+    </div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Received</th><th>Type</th><th>Guest</th><th>Request</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${list.length ? list.map((r) => `
+            <tr>
+              <td>${esc((r.created_at || "").slice(0, 16))}<br><small>${r.source === "whatsapp" ? "Pasted from WhatsApp" : "Website"}</small></td>
+              <td><span class="badge badge-booked">${REQ_TYPES[r.type] || r.type}</span><br><small>${esc(r.ref || "")}</small></td>
+              <td>${esc(r.name || "—")}<br><small>${waLink(r.whatsapp)}${r.email ? "<br>" + esc(r.email) : ""}</small></td>
+              <td>${esc(r.summary || "")}${r.data.extras ? `<br><small>${esc(r.data.extras)}</small>` : ""}${r.data.notes ? `<br><small>“${esc(r.data.notes)}”</small>` : ""}</td>
+              <td><span class="badge badge-${r.status === "new" ? "booked" : r.status === "handled" ? "checked_in" : "cancelled"}">${r.status}</span>
+                ${r.reservation_id ? "<br><small>Reservation created</small>" : ""}</td>
+              <td class="row-actions">
+                ${r.type === "room" && !r.reservation_id && r.status !== "dismissed" ? `<button class="btn btn-small btn-primary" data-req="convert" data-id="${r.id}">Create reservation</button>` : ""}
+                <button class="btn btn-small" data-req="view" data-id="${r.id}">View</button>
+                ${r.status === "new" ? `<button class="btn btn-small" data-req="handled" data-id="${r.id}">Mark handled</button>
+                  <button class="btn btn-small btn-danger" data-req="dismissed" data-id="${r.id}">Dismiss</button>`
+                  : `<button class="btn btn-small" data-req="new" data-id="${r.id}">Reopen</button>`}
+              </td>
+            </tr>`).join("")
+          : `<tr><td colspan="6" class="empty">${status === "new" ? "No new requests." : "Nothing here."}</td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+
+  $("#req-filter").addEventListener("change", (e) => { root.dataset.filter = e.target.value; renderRequests(); });
+  $("#req-paste").addEventListener("click", () => openModal("Paste a request from WhatsApp", `
+      <p style="margin:0 0 8px">In WhatsApp, press and hold the guest's request message → <b>Copy</b>, then paste it here.</p>
+      <label>Request message<textarea name="text" rows="12" required placeholder="*Booking request — Kanon Hotel Khartoum*&#10;Reference: KR-…"></textarea></label>`,
+    async (fd, close) => {
+      const out = await api("/api/requests/import", { method: "POST", body: { text: fd.get("text"), property_id: p.id } });
+      close(); toast(`${REQ_TYPES[out.type] || "Request"} request added`);
+      root.dataset.filter = "new"; renderRequests(); updateRequestBadge();
+    }, "Add to inbox"));
+
+  root.querySelectorAll("[data-req]").forEach((btn) => btn.addEventListener("click", async () => {
+    const r = list.find((x) => x.id === Number(btn.dataset.id));
+    const act = btn.dataset.req;
+    try {
+      if (act === "view") {
+        return openModal(`Request ${r.ref || ""}`, `<pre class="req-msg">${esc(r.message || "")}</pre>`, async (fd, close) => close(), "Close");
+      }
+      if (act === "convert") return convertRequestModal(r);
+      await api(`/api/requests/${r.id}/status`, { method: "POST", body: { status: act } });
+      toast(act === "new" ? "Request reopened" : `Request ${act}`);
+      renderRequests(); updateRequestBadge();
+    } catch (e) { toast(e.message, true); }
+  }));
+}
+
+async function convertRequestModal(r) {
+  const p = currentProperty();
+  const types = await api(`/api/properties/${p.id}/room-types`);
+  const d = r.data || {};
+  const guess = types.find((t) => (d.room || "").toLowerCase().startsWith(t.name.toLowerCase().split(" (")[0]));
+  openModal(`Create reservation — ${r.name || "guest"}`, `
+    <p style="margin:0 0 8px">${esc(r.summary || "")}</p>
+    <div class="grid-2">
+      <label>Check-in<input type="date" name="check_in" value="${esc(d.check_in || "")}" required></label>
+      <label>Check-out<input type="date" name="check_out" value="${esc(d.check_out || "")}" required></label>
+    </div>
+    <label>Room type
+      <select name="room_type_id" required>
+        ${types.map((t) => `<option value="${t.id}" ${guess && guess.id === t.id ? "selected" : ""}>${esc(t.name)}${t.base_rate ? " — " + money(t.base_rate) + "/night" : ""}</option>`).join("")}
+      </select>
+    </label>
+    <p style="margin:8px 0 0;font-size:13px;color:#555">Creates the guest (or uses the one with this WhatsApp number) and a reservation with status
+      <b>booked</b>. Reply to the guest on WhatsApp to confirm.</p>`,
+    async (fd, close) => {
+      await api(`/api/requests/${r.id}/convert`, { method: "POST", body: Object.fromEntries(fd) });
+      close(); toast("Reservation created — find it under Reservations");
+      renderRequests(); updateRequestBadge();
+    }, "Create reservation");
+}
 
 // Demo server: show a banner so nobody mistakes it for the live system.
 fetch("/api/public/demo").then((r) => r.json())

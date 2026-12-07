@@ -109,7 +109,9 @@
     if (problem) { errBox.textContent = problem[0]; problem[1].focus(); return; }
 
     const ref = reference(form.dataset.prefix || "KR");
-    const url = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(message(ref))}`;
+    const text = message(ref);
+    const url = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(text)}`;
+    if (window.kanonSaveRequest) window.kanonSaveRequest({ type: form.dataset.type || "other", ref, message: text });
     $("#done-ref").textContent = ref;
     $("#done-link").href = url;
     $("#req-done").hidden = false;

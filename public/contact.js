@@ -21,3 +21,19 @@ window.KANON_CONTACT = {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
   else apply();
 })();
+
+// Also save a copy in the back office inbox when a hotel server is available
+// (the site runs from the server, or config.js names one). On GitHub Pages
+// without a server this does nothing and the request goes by WhatsApp only.
+window.kanonSaveRequest = window.kanonSaveRequest || function (payload) {
+  var onPages = /github\.io$/.test(location.hostname);
+  var base = window.KANON_API || "";
+  if (onPages && !base) return;
+  try {
+    fetch(base + "/api/public/requests", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).catch(function () {});
+  } catch (e) { /* the WhatsApp message still goes */ }
+};
