@@ -120,7 +120,7 @@
     if (!d.demo) return;
     const box = document.createElement("div");
     box.className = "demo-box";
-    box.innerHTML = "<span><strong>Demo version</strong> · sample data, resets automatically</span>" +
+    box.innerHTML = "<span><strong>Demo version</strong> · fictional sample data</span>" +
       d.users.map((u) => `<button type="button" data-email="${u.email}">${u.role === "manager" ? "Manager" : "Front desk"}: ${u.email}</button>`).join("") +
       `<span>Password: <b>${d.password}</b> · <a href="../demo.html">What to try</a></span>`;
     $("#staff-login").prepend(box);

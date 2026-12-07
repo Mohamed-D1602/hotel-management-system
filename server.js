@@ -15,9 +15,10 @@ const { registerAuthRoutes } = require("./src/auth");
 const { registerCoreRoutes } = require("./src/core-routes");
 const { registerReservationRoutes } = require("./src/reservation-routes");
 const { registerPublicRoutes } = require("./src/public-routes");
-const { registerRegistrationRoutes } = require("./src/registration-routes");
+const { initDatabase } = require("./src/db");
+const { REGISTRATION_SCHEMA, registerRegistrationRoutes } = require("./src/registration-routes");
 const { seedDemo, registerDemoRoutes } = require("./src/demo");
-const { registerRequestRoutes } = require("./src/request-routes");
+const { REQUESTS_SCHEMA, registerRequestRoutes } = require("./src/request-routes");
 
 const app = express();
 app.use(express.json());
@@ -46,7 +47,6 @@ registerPublicRoutes(app);
 registerRegistrationRoutes(app);
 registerDemoRoutes(app);
 registerRequestRoutes(app);
-seedDemo(); // only when DEMO_MODE=1
 
 // Health check
 app.get("/api/health", (req, res) => res.json({ ok: true, service: "hms" }));
@@ -68,10 +68,31 @@ app.use((req, res, next) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+// Errors (for example a database problem) come back as JSON the screens can show.
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "Something went wrong on the server. Please try again." });
+});
+
 const PORT = process.env.PORT || 3000;
+
+// Set up the database (tables, seed data, demo data), then start listening.
+(async () => {
+  try {
+    await initDatabase([REGISTRATION_SCHEMA, REQUESTS_SCHEMA]);
+    await seedDemo(); // only when DEMO_MODE=1
+  } catch (err) {
+    console.error("Could not set up the database:", err.message);
+    console.error(process.env.DATABASE_URL
+      ? "Check DATABASE_URL (Supabase connection string) and that the database is reachable."
+      : "Check that the data folder is writable.");
+    process.exit(1);
+  }
 app.listen(PORT, () => {
   console.log(`Hotel Management System running on http://localhost:${PORT}`);
   if (!process.env.ADMIN_PASSWORD && !["1", "true"].includes(process.env.DEMO_MODE)) {
     console.log("WARNING: admin is using the default password from the README. Set ADMIN_PASSWORD on the host.");
   }
 });
+})();

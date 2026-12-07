@@ -4,7 +4,7 @@
 const { db, logActivity } = require("./db");
 const { requireAuth } = require("./auth");
 
-db.exec(`
+const REGISTRATION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS registration_cards (
   id INTEGER PRIMARY KEY,
   reservation_id INTEGER NOT NULL UNIQUE REFERENCES reservations(id),
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS registration_cards (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE(property_id, reg_no)
 );
-`);
+`;
 
 // Fields the card accepts (anything else in the request is ignored).
 const FIELDS = [
@@ -28,8 +28,8 @@ const FIELDS = [
   "reservation_no", "advance_paid", "advance_receipt_no", "payment_method", "remarks",
 ];
 
-function loadReservation(id) {
-  return db.prepare(`
+async function loadReservation(id) {
+  return (await db.prepare(`
     SELECT r.*, g.full_name AS guest_name, g.email AS guest_email, g.phone AS guest_phone,
            g.nationality AS guest_nationality, g.id_document AS guest_id_document,
            rm.number AS room_number, t.name AS room_type_name,
@@ -39,13 +39,13 @@ function loadReservation(id) {
     JOIN room_types t ON t.id = r.room_type_id
     JOIN properties p ON p.id = r.property_id
     LEFT JOIN rooms rm ON rm.id = r.room_id
-    WHERE r.id = ?`).get(id);
+    WHERE r.id = ?`).get(id));
 }
 
 // Values taken from the reservation, used until the card is saved.
-function prefill(r) {
-  const paid = db.prepare(
-    "SELECT COALESCE(SUM(amount),0) AS s FROM payments WHERE reservation_id = ?").get(r.id).s;
+async function prefill(r) {
+  const paid = (await db.prepare(
+    "SELECT COALESCE(SUM(amount),0) AS s FROM payments WHERE reservation_id = ?").get(r.id)).s;
   return {
     rooms_count: "1",
     pax: String((r.adults || 0) + (r.children || 0)),
@@ -69,22 +69,22 @@ function prefill(r) {
 }
 
 function registerRegistrationRoutes(app) {
-  app.get("/api/reservations/:id/registration", requireAuth, (req, res) => {
-    const r = loadReservation(Number(req.params.id));
+  app.get("/api/reservations/:id/registration", requireAuth, async (req, res) => {
+    const r = (await loadReservation(Number(req.params.id)));
     if (!r) return res.status(404).json({ error: "Reservation not found" });
-    const card = db.prepare("SELECT * FROM registration_cards WHERE reservation_id = ?").get(r.id);
+    const card = (await db.prepare("SELECT * FROM registration_cards WHERE reservation_id = ?").get(r.id));
     res.json({
       reservation: { id: r.id, code: r.code, status: r.status, property_name: r.property_name,
                      property_address: r.property_address },
       reg_no: card ? card.reg_no : null,
       saved: !!card,
       updated_at: card ? card.updated_at : null,
-      data: card ? { ...prefill(r), ...JSON.parse(card.data) } : prefill(r),
+      data: card ? { ...(await prefill(r)), ...JSON.parse(card.data) } : (await prefill(r)),
     });
   });
 
-  app.put("/api/reservations/:id/registration", requireAuth, (req, res) => {
-    const r = loadReservation(Number(req.params.id));
+  app.put("/api/reservations/:id/registration", requireAuth, async (req, res) => {
+    const r = (await loadReservation(Number(req.params.id)));
     if (!r) return res.status(404).json({ error: "Reservation not found" });
     const body = req.body || {};
     const data = {};
@@ -95,38 +95,45 @@ function registerRegistrationRoutes(app) {
       return res.status(400).json({ error: "Guest name is required" });
     }
 
-    const save = db.transaction(() => {
-      const existing = db.prepare(
-        "SELECT * FROM registration_cards WHERE reservation_id = ?").get(r.id);
+    const save = db.transaction(async () => {
+      const existing = (await db.prepare(
+        "SELECT * FROM registration_cards WHERE reservation_id = ?").get(r.id));
       if (existing) {
-        db.prepare(`UPDATE registration_cards SET data = ?, updated_at = datetime('now')
-                    WHERE id = ?`).run(JSON.stringify(data), existing.id);
+        (await db.prepare(`UPDATE registration_cards SET data = ?, updated_at = datetime('now')
+                    WHERE id = ?`).run(JSON.stringify(data), existing.id));
         return existing.reg_no;
       }
-      const next = db.prepare(
+      const next = (await db.prepare(
         "SELECT COALESCE(MAX(reg_no),0) + 1 AS n FROM registration_cards WHERE property_id = ?")
-        .get(r.property_id).n;
-      db.prepare(`INSERT INTO registration_cards (reservation_id, property_id, reg_no, data, created_by)
+        .get(r.property_id)).n;
+      (await db.prepare(`INSERT INTO registration_cards (reservation_id, property_id, reg_no, data, created_by)
                   VALUES (?, ?, ?, ?, ?)`)
-        .run(r.id, r.property_id, next, JSON.stringify(data), req.user.name);
+        .run(r.id, r.property_id, next, JSON.stringify(data), req.user.name));
       return next;
     });
-    const regNo = save();
+    // Two cards saved at the same moment could pick the same number: retry once or twice.
+    let regNo;
+    for (let attempt = 1; ; attempt++) {
+      try { regNo = await save(); break; } catch (e) {
+        const clash = e && (e.code === "23505" || /UNIQUE constraint failed/.test(e.message || ""));
+        if (!clash || attempt >= 3) throw e;
+      }
+    }
 
     // Keep the guest profile up to date with what the card captured (fill gaps only).
-    db.prepare(`
+    (await db.prepare(`
       UPDATE guests SET
         email = COALESCE(NULLIF(email, ''), ?),
         phone = COALESCE(NULLIF(phone, ''), ?),
         nationality = COALESCE(NULLIF(nationality, ''), ?),
         id_document = COALESCE(NULLIF(id_document, ''), ?)
       WHERE id = ?`).run(data.email || null, data.mobile || null, data.nationality || null,
-                         data.passport_no || null, r.guest_id);
+                         data.passport_no || null, r.guest_id));
 
-    logActivity(r.property_id, req.user.name, "registration_card",
-      `Reg. No. ${String(regNo).padStart(5, "0")} · ${r.code} · ${data.guest_name}`);
+    (await logActivity(r.property_id, req.user.name, "registration_card",
+      `Reg. No. ${String(regNo).padStart(5, "0")} · ${r.code} · ${data.guest_name}`));
     res.json({ ok: true, reg_no: regNo });
   });
 }
 
-module.exports = { registerRegistrationRoutes };
+module.exports = { REGISTRATION_SCHEMA, registerRegistrationRoutes };

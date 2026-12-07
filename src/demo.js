@@ -26,28 +26,28 @@ const GUESTS = [
 const COMPANIES = ["", "", "", "UN Development Programme (demo)", "Embassy delegation (demo)",
                    "Nile Engineering Ltd (demo)", "", "Red Sea Trading Co. (demo)"];
 
-function seedDemo() {
+async function seedDemo() {
   if (!isDemo()) return;
 
   // Demo staff accounts (also on an existing demo database, in case they were removed)
   const upsertUser = db.prepare(`
     INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)
     ON CONFLICT(email) DO NOTHING`);
-  DEMO_USERS.forEach((u) => upsertUser.run(u.name, u.email, hashPassword(DEMO_PASSWORD), u.role));
+  for (const u of DEMO_USERS) await upsertUser.run(u.name, u.email, hashPassword(DEMO_PASSWORD), u.role);
 
   // The admin account must not keep the public default password in a shared demo.
   if (!process.env.ADMIN_PASSWORD) {
-    db.prepare("UPDATE users SET password_hash = ? WHERE email = 'admin@kanon.example'")
-      .run(hashPassword(crypto.randomBytes(24).toString("hex")));
+    (await db.prepare("UPDATE users SET password_hash = ? WHERE email = 'admin@kanon.example'")
+      .run(hashPassword(crypto.randomBytes(24).toString("hex"))));
   }
 
-  if (db.prepare("SELECT COUNT(*) AS n FROM guests").get().n > 0) return; // already seeded
+  if ((await db.prepare("SELECT COUNT(*) AS n FROM guests").get()).n > 0) return; // already seeded
 
-  const property = db.prepare("SELECT * FROM properties WHERE name = 'Kanon Hotel Khartoum'").get();
+  const property = (await db.prepare("SELECT * FROM properties WHERE name = 'Kanon Hotel Khartoum'").get());
   if (!property) return;
-  const types = db.prepare("SELECT * FROM room_types WHERE property_id = ? AND base_rate > 0").all(property.id);
+  const types = (await db.prepare("SELECT * FROM room_types WHERE property_id = ? AND base_rate > 0").all(property.id));
   const roomsByType = {};
-  db.prepare("SELECT * FROM rooms WHERE property_id = ? ORDER BY number").all(property.id)
+  (await db.prepare("SELECT * FROM rooms WHERE property_id = ? ORDER BY number").all(property.id))
     .forEach((r) => (roomsByType[r.room_type_id] ||= []).push(r));
 
   const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -57,10 +57,11 @@ function seedDemo() {
   const insertGuest = db.prepare(`
     INSERT INTO guests (full_name, email, phone, nationality, id_document, notes)
     VALUES (?, ?, ?, ?, ?, ?)`);
-  const guestIds = GUESTS.map(([name, nat], i) => insertGuest.run(
+  const guestIds = [];
+  for (const [i, [name, nat]] of GUESTS.entries()) guestIds.push((await insertGuest.run(
     name, `${name.split(" ")[0].toLowerCase()}@example.com`,
     `+249 91 ${String(200 + i * 13).padStart(3, "0")} ${String(1000 + i * 377).slice(-4)}`,
-    nat, `DEMO${String(100000 + i * 7919).slice(0, 6)}`, "Fictional demo guest").lastInsertRowid);
+    nat, `DEMO${String(100000 + i * 7919).slice(0, 6)}`, "Fictional demo guest")).lastInsertRowid);
 
   const insertRes = db.prepare(`
     INSERT INTO reservations (code, property_id, room_id, room_type_id, guest_id, check_in, check_out,
@@ -99,42 +100,43 @@ function seedDemo() {
   ];
 
   const methods = ["cash", "card", "bank_transfer", "cash", "mobile_money"];
-  const tx = db.transaction(() => {
-    plan.forEach(([gi, ti, inOff, nights, status, paidShare, note], i) => {
+  const tx = db.transaction(async () => {
+    for (const [i, [gi, ti, inOff, nights, status, paidShare, note]] of plan.entries()) {
       const type = types[ti % types.length];
       const room = ["checked_in", "checked_out"].includes(status) || (status === "booked" && inOff === 0)
         ? freeRoom(type.id) : null;
       const total = type.base_rate * nights;
       const createdOffset = `${Math.min(inOff, 0) - 7 - (i % 5)} days`;
-      const resId = insertRes.run(reservationCode() + i, property.id, room ? room.id : null, type.id,
+      const resId = (await insertRes.run(reservationCode() + i, property.id, room ? room.id : null, type.id,
         guestIds[gi], day(inOff), day(inOff + nights), i % 3 === 0 ? 2 : 1, i % 7 === 0 ? 1 : 0,
-        type.base_rate, total, status, note, createdOffset).lastInsertRowid;
+        type.base_rate, total, status, note, createdOffset)).lastInsertRowid;
 
       if (paidShare > 0) {
-        insertPay.run(resId, Math.round(total * paidShare), methods[i % methods.length],
-          `DEMO-RCPT-${1000 + i}`, `${Math.min(inOff, 0)} days`);
+        (await insertPay.run(resId, Math.round(total * paidShare), methods[i % methods.length],
+          `DEMO-RCPT-${1000 + i}`, `${Math.min(inOff, 0)} days`));
       }
-      if (status === "checked_in" && room) db.prepare("UPDATE rooms SET status = 'occupied' WHERE id = ?").run(room.id);
+      if (status === "checked_in" && room) (await db.prepare("UPDATE rooms SET status = 'occupied' WHERE id = ?").run(room.id));
       if (status === "checked_out" && room && inOff + nights >= -1)
-        db.prepare("UPDATE rooms SET housekeeping = 'dirty' WHERE id = ?").run(room.id);
-    });
+        (await db.prepare("UPDATE rooms SET housekeeping = 'dirty' WHERE id = ?").run(room.id));
+    }
 
     // A few room states for the housekeeping board
-    const all = db.prepare("SELECT id FROM rooms WHERE property_id = ? AND status = 'available'").all(property.id);
-    all.slice(0, 4).forEach((r) => db.prepare("UPDATE rooms SET housekeeping = 'dirty' WHERE id = ?").run(r.id));
-    all.slice(4, 7).forEach((r) => db.prepare("UPDATE rooms SET housekeeping = 'inspected' WHERE id = ?").run(r.id));
-    if (all[8]) db.prepare("UPDATE rooms SET status = 'out_of_service' WHERE id = ?").run(all[8].id);
+    const all = (await db.prepare("SELECT id FROM rooms WHERE property_id = ? AND status = 'available'").all(property.id));
+    for (const r of all.slice(0, 4)) await db.prepare("UPDATE rooms SET housekeeping = 'dirty' WHERE id = ?").run(r.id);
+    for (const r of all.slice(4, 7)) await db.prepare("UPDATE rooms SET housekeeping = 'inspected' WHERE id = ?").run(r.id);
+    if (all[8]) (await db.prepare("UPDATE rooms SET status = 'out_of_service' WHERE id = ?").run(all[8].id));
 
     // Registration cards for guests already in the hotel
-    const hasCards = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='registration_cards'").get();
+    const hasCards = true; // registration_cards is created with the main schema
     if (hasCards) {
       let regNo = 0;
-      db.prepare(`
+      const cardRows = (await db.prepare(`
         SELECT r.*, g.full_name, g.email, g.phone, g.nationality, g.id_document, t.name AS type_name, rm.number
         FROM reservations r JOIN guests g ON g.id = r.guest_id JOIN room_types t ON t.id = r.room_type_id
         LEFT JOIN rooms rm ON rm.id = r.room_id
         WHERE r.property_id = ? AND r.status IN ('checked_in','checked_out') ORDER BY r.check_in`)
-        .all(property.id).forEach((r, i) => {
+        .all(property.id));
+      for (const [i, r] of cardRows.entries()) {
           regNo += 1;
           const data = {
             rooms_count: "1", pax: String(r.adults + r.children), room_no: r.number || "",
@@ -148,17 +150,18 @@ function seedDemo() {
             payment_method: i % 3 === 0 ? "company_account" : i % 3 === 1 ? "cash" : "credit_card",
             remarks: r.notes || "",
           };
-          db.prepare(`INSERT INTO registration_cards (reservation_id, property_id, reg_no, data, created_by)
-                      VALUES (?, ?, ?, ?, 'Demo Front Desk')`).run(r.id, property.id, regNo, JSON.stringify(data));
-        });
+          (await db.prepare(`INSERT INTO registration_cards (reservation_id, property_id, reg_no, data, created_by)
+                      VALUES (?, ?, ?, ?, 'Demo Front Desk')`).run(r.id, property.id, regNo, JSON.stringify(data)));
+      }
     }
   });
-  tx();
+  (await tx());
 
-  [["Demo Front Desk", "check_in", "Morning arrivals checked in"],
-   ["Online guest", "booking_created", "Booking from the website"],
-   ["Demo Manager", "payment", "Company payment recorded"]].forEach(([who, act, details]) =>
-    logActivity(property.id, who, act, details));
+  for (const [who, act, details] of [["Demo Front Desk", "check_in", "Morning arrivals checked in"],
+    ["Online guest", "booking_created", "Booking from the website"],
+    ["Demo Manager", "payment", "Company payment recorded"]]) {
+    await logActivity(property.id, who, act, details);
+  }
 
   console.log("Demo mode: sample data loaded. Logins: " +
     DEMO_USERS.map((u) => u.email).join(", ") + " / " + DEMO_PASSWORD);

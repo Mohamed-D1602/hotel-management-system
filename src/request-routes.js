@@ -7,7 +7,7 @@
 const { db, reservationCode, logActivity } = require("./db");
 const { requireAuth } = require("./auth");
 
-db.exec(`
+const REQUESTS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS website_requests (
   id INTEGER PRIMARY KEY,
   property_id INTEGER REFERENCES properties(id),
@@ -26,14 +26,14 @@ CREATE TABLE IF NOT EXISTS website_requests (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_requests_status ON website_requests(property_id, status);
-`);
+`;
 
 const TYPES = ["room", "delegation", "conference", "dining", "other"];
 const clip = (v, n = 500) => (v == null ? "" : String(v).slice(0, n));
 
-function khartoumId() {
-  return db.prepare("SELECT id FROM properties WHERE name = 'Kanon Hotel Khartoum'").get()?.id
-    || db.prepare("SELECT id FROM properties ORDER BY id LIMIT 1").get()?.id || null;
+async function khartoumId() {
+  return (await db.prepare("SELECT id FROM properties WHERE name = 'Kanon Hotel Khartoum'").get())?.id
+    || (await db.prepare("SELECT id FROM properties ORDER BY id LIMIT 1").get())?.id || null;
 }
 
 function typeFromTitle(title) {
@@ -104,15 +104,15 @@ function fieldsFromLines(lines) {
   };
 }
 
-function insertRequest({ type, ref, data, message, source, propertyId }) {
-  const id = db.prepare(`
+async function insertRequest({ type, ref, data, message, source, propertyId }) {
+  const id = (await db.prepare(`
     INSERT INTO website_requests (property_id, type, ref, name, whatsapp, email, summary, data, message, source)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(propertyId || khartoumId(), type, clip(ref, 40), clip(data.name, 120), clip(data.whatsapp, 40),
+    .run(propertyId || (await khartoumId()), type, clip(ref, 40), clip(data.name, 120), clip(data.whatsapp, 40),
          clip(data.email, 120), summarise(type, data), JSON.stringify(data).slice(0, 8000),
-         clip(message, 4000), source).lastInsertRowid;
-  logActivity(propertyId || khartoumId(), source === "whatsapp" ? "Staff (pasted from WhatsApp)" : "Website",
-    "website_request", `${type} request ${ref || ""} · ${data.name || ""}`);
+         clip(message, 4000), source)).lastInsertRowid;
+  (await logActivity(propertyId || (await khartoumId()), source === "whatsapp" ? "Staff (pasted from WhatsApp)" : "Website",
+    "website_request", `${type} request ${ref || ""} · ${data.name || ""}`));
   return id;
 }
 
@@ -127,7 +127,7 @@ function tooMany(ip) {
 
 function registerRequestRoutes(app) {
   // Public: the website sends a copy of each request here (in addition to WhatsApp).
-  app.post("/api/public/requests", (req, res) => {
+  app.post("/api/public/requests", async (req, res) => {
     if (tooMany(req.ip)) return res.status(429).json({ error: "Too many requests, please try later" });
     const b = req.body || {};
     const type = TYPES.includes(b.type) ? b.type : "other";
@@ -137,12 +137,12 @@ function registerRequestRoutes(app) {
     const data = { ...parsed, ...(b.data && typeof b.data === "object" ? b.data : {}) };
     delete data.raw;
     if (!data.name || !data.whatsapp) return res.status(400).json({ error: "Name and WhatsApp number are required" });
-    const id = insertRequest({ type, ref: b.ref || parsed.ref, data, message, source: "website" });
+    const id = (await insertRequest({ type, ref: b.ref || parsed.ref, data, message, source: "website" }));
     res.status(201).json({ ok: true, id });
   });
 
   // Staff: paste a request message received on WhatsApp.
-  app.post("/api/requests/import", requireAuth, (req, res) => {
+  app.post("/api/requests/import", requireAuth, async (req, res) => {
     const text = clip(req.body?.text, 4000).trim();
     if (!text) return res.status(400).json({ error: "Paste the WhatsApp message first" });
     const lines = text.split(/\r?\n/);
@@ -154,41 +154,41 @@ function registerRequestRoutes(app) {
       return res.status(400).json({ error: "This doesn't look like a Kanon website request (no name or WhatsApp number found)" });
     }
     if (data.ref) {
-      const dup = db.prepare("SELECT id FROM website_requests WHERE ref = ?").get(data.ref);
+      const dup = (await db.prepare("SELECT id FROM website_requests WHERE ref = ?").get(data.ref));
       if (dup) return res.status(409).json({ error: `Request ${data.ref} is already in the inbox` });
     }
-    const id = insertRequest({ type, ref: data.ref, data, message: text, source: "whatsapp",
-                               propertyId: Number(req.body?.property_id) || null });
+    const id = (await insertRequest({ type, ref: data.ref, data, message: text, source: "whatsapp",
+                               propertyId: Number(req.body?.property_id) || null }));
     res.status(201).json({ ok: true, id, type });
   });
 
-  app.get("/api/properties/:id/requests", requireAuth, (req, res) => {
+  app.get("/api/properties/:id/requests", requireAuth, async (req, res) => {
     const status = ["new", "handled", "dismissed"].includes(req.query.status) ? req.query.status : null;
-    const rows = db.prepare(`
+    const rows = (await db.prepare(`
       SELECT * FROM website_requests WHERE property_id = ? ${status ? "AND status = ?" : ""}
       ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END, created_at DESC LIMIT 300`)
-      .all(...[Number(req.params.id), status].filter((x) => x !== null));
+      .all(...[Number(req.params.id), status].filter((x) => x !== null)));
     res.json(rows.map((r) => ({ ...r, data: JSON.parse(r.data || "{}") })));
   });
 
-  app.get("/api/properties/:id/requests/count", requireAuth, (req, res) => {
-    res.json(db.prepare("SELECT COUNT(*) AS n FROM website_requests WHERE property_id = ? AND status = 'new'")
-      .get(Number(req.params.id)));
+  app.get("/api/properties/:id/requests/count", requireAuth, async (req, res) => {
+    res.json((await db.prepare("SELECT COUNT(*) AS n FROM website_requests WHERE property_id = ? AND status = 'new'")
+      .get(Number(req.params.id))));
   });
 
-  app.post("/api/requests/:id/status", requireAuth, (req, res) => {
+  app.post("/api/requests/:id/status", requireAuth, async (req, res) => {
     const status = req.body?.status;
     if (!["new", "handled", "dismissed"].includes(status)) return res.status(400).json({ error: "Unknown status" });
-    const r = db.prepare("SELECT * FROM website_requests WHERE id = ?").get(Number(req.params.id));
+    const r = (await db.prepare("SELECT * FROM website_requests WHERE id = ?").get(Number(req.params.id)));
     if (!r) return res.status(404).json({ error: "Request not found" });
-    db.prepare("UPDATE website_requests SET status = ?, handled_by = ? WHERE id = ?").run(status, req.user.name, r.id);
-    logActivity(r.property_id, req.user.name, "website_request", `${r.ref || "Request"} marked ${status}`);
+    (await db.prepare("UPDATE website_requests SET status = ?, handled_by = ? WHERE id = ?").run(status, req.user.name, r.id));
+    (await logActivity(r.property_id, req.user.name, "website_request", `${r.ref || "Request"} marked ${status}`));
     res.json({ ok: true });
   });
 
   // Room request → guest + reservation (status booked), then the request is marked handled.
-  app.post("/api/requests/:id/convert", requireAuth, (req, res) => {
-    const r = db.prepare("SELECT * FROM website_requests WHERE id = ?").get(Number(req.params.id));
+  app.post("/api/requests/:id/convert", requireAuth, async (req, res) => {
+    const r = (await db.prepare("SELECT * FROM website_requests WHERE id = ?").get(Number(req.params.id)));
     if (!r) return res.status(404).json({ error: "Request not found" });
     if (r.reservation_id) return res.status(400).json({ error: "A reservation was already created for this request" });
     const d = JSON.parse(r.data || "{}");
@@ -196,9 +196,9 @@ function registerRequestRoutes(app) {
     const checkIn = toIso(b.check_in || d.check_in), checkOut = toIso(b.check_out || d.check_out);
     if (!checkIn || !checkOut || checkOut <= checkIn) return res.status(400).json({ error: "The request has no valid dates" });
 
-    let type = b.room_type_id ? db.prepare("SELECT * FROM room_types WHERE id = ? AND property_id = ?").get(b.room_type_id, r.property_id) : null;
+    let type = b.room_type_id ? (await db.prepare("SELECT * FROM room_types WHERE id = ? AND property_id = ?").get(b.room_type_id, r.property_id)) : null;
     if (!type && d.room) {
-      type = db.prepare("SELECT * FROM room_types WHERE property_id = ?").all(r.property_id)
+      type = (await db.prepare("SELECT * FROM room_types WHERE property_id = ?").all(r.property_id))
         .find((t) => d.room.toLowerCase().startsWith(t.name.toLowerCase().split(" (")[0]));
     }
     if (!type) return res.status(400).json({ error: "Choose a room type for this reservation" });
@@ -210,26 +210,26 @@ function registerRequestRoutes(app) {
                    d.extras ? `Arrangements: ${d.extras}` : "", d.notes ? `Notes: ${d.notes}` : ""]
       .filter(Boolean).join(" · ");
 
-    const tx = db.transaction(() => {
-      let guest = d.whatsapp ? db.prepare("SELECT id FROM guests WHERE replace(phone,' ','') = replace(?,' ','')").get(d.whatsapp) : null;
-      const guestId = guest ? guest.id : db.prepare(
+    const tx = db.transaction(async () => {
+      let guest = d.whatsapp ? (await db.prepare("SELECT id FROM guests WHERE replace(phone,' ','') = replace(?,' ','')").get(d.whatsapp)) : null;
+      const guestId = guest ? guest.id : (await db.prepare(
         "INSERT INTO guests (full_name, email, phone, nationality, notes) VALUES (?, ?, ?, ?, ?)")
-        .run(d.name || "Website guest", d.email || null, d.whatsapp || null, d.nationality || null, "From website request")
+        .run(d.name || "Website guest", d.email || null, d.whatsapp || null, d.nationality || null, "From website request"))
         .lastInsertRowid;
-      const resId = db.prepare(`
+      const resId = (await db.prepare(`
         INSERT INTO reservations (code, property_id, room_type_id, guest_id, check_in, check_out,
           adults, children, nightly_rate, total, notes)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(reservationCode(), r.property_id, type.id, guestId, checkIn, checkOut, adults, children,
-             type.base_rate, type.base_rate * nights, notes).lastInsertRowid;
-      db.prepare("UPDATE website_requests SET status='handled', reservation_id=?, handled_by=? WHERE id=?")
-        .run(resId, req.user.name, r.id);
+             type.base_rate, type.base_rate * nights, notes)).lastInsertRowid;
+      (await db.prepare("UPDATE website_requests SET status='handled', reservation_id=?, handled_by=? WHERE id=?")
+        .run(resId, req.user.name, r.id));
       return resId;
     });
-    const resId = tx();
-    logActivity(r.property_id, req.user.name, "booking_created", `From website request ${r.ref || ""} · ${d.name || ""}`);
+    const resId = (await tx());
+    (await logActivity(r.property_id, req.user.name, "booking_created", `From website request ${r.ref || ""} · ${d.name || ""}`));
     res.status(201).json({ ok: true, reservation_id: resId });
   });
 }
 
-module.exports = { registerRequestRoutes, fieldsFromLines, toIso };
+module.exports = { REQUESTS_SCHEMA, registerRequestRoutes, fieldsFromLines, toIso };
