@@ -28,8 +28,10 @@ function cleanDatabaseUrl(raw) {
 // Explains what is wrong with a connection string without ever showing the password.
 function describeDatabaseUrl(v) {
   if (!/^postgres(ql)?:\/\//i.test(v)) {
-    return `DATABASE_URL must start with postgresql:// but it starts with "${v.slice(0, 12).replace(/[^\w:/.-]/g, "?")}…". ` +
-      "Paste only the Session pooler line from Supabase → Connect.";
+    // Never echo any part of the value: it may be a password pasted on its own.
+    const kind = /^https?:\/\//i.test(v) ? "a web address (https://…)" : "something else (perhaps only the password)";
+    return `DATABASE_URL must start with postgresql:// but it looks like ${kind}. ` +
+      "Paste the whole Session pooler line from Supabase → Connect, with your password inside it.";
   }
   try {
     const u = new URL(v);
