@@ -122,6 +122,39 @@
   <p class="foot">HAVE A PLEASANT STAY</p>
 </form>
 
+<!-- Copy of the guest's photo ID: printed as page 2 of the card -->
+<section class="card idcopy" id="idcopy" hidden>
+  <header class="card-head">
+    <h1>Copy of photo ID <span lang="ar">· صورة إثبات الهوية</span></h1>
+    <p id="id-guest"></p>
+  </header>
+  <div class="id-tools no-print">
+    <label>Document
+      <select id="id-type">
+        <option value="passport">Passport · جواز سفر</option>
+        <option value="national_id">National ID · بطاقة قومية</option>
+        <option value="driving_licence">Driving licence · رخصة قيادة</option>
+        <option value="residence_permit">Residence permit · إقامة</option>
+        <option value="other">Other photo ID</option>
+      </select>
+    </label>
+    <label>Side
+      <select id="id-side"><option value="front">Front / photo page</option><option value="back">Back</option></select>
+    </label>
+    <button type="button" class="id-btn id-primary" id="id-camera">📷 Take photo</button>
+    <label class="id-btn" for="id-file">⬆ Upload file</label>
+    <input type="file" id="id-file" accept="image/*,application/pdf" hidden />
+    <span class="id-msg" id="id-msg"></span>
+  </div>
+  <div class="id-cam no-print" id="id-cam" hidden>
+    <video id="id-video" autoplay playsinline muted></video>
+    <div><button type="button" class="id-btn id-primary" id="id-snap">Capture</button>
+      <button type="button" class="id-btn" id="id-cam-close">Cancel</button></div>
+  </div>
+  <div class="id-list" id="id-list"></div>
+  <p class="id-note">Held by the hotel for guest registration only. Staff access only.</p>
+</section>
+
 <script src="/admin/registration.js"></script>
 </body>
 </html>

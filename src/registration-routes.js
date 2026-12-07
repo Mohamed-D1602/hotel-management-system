@@ -16,7 +16,28 @@ CREATE TABLE IF NOT EXISTS registration_cards (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE(property_id, reg_no)
 );
+
+-- Copies of guests' photo ID (passport, national ID, ...). Kept per guest so a returning
+-- guest's ID is on file; reservation_id records the stay it was taken for.
+CREATE TABLE IF NOT EXISTS guest_documents (
+  id INTEGER PRIMARY KEY,
+  guest_id INTEGER NOT NULL REFERENCES guests(id),
+  reservation_id INTEGER REFERENCES reservations(id),
+  doc_type TEXT NOT NULL DEFAULT 'passport',
+  side TEXT NOT NULL DEFAULT 'front',
+  mime TEXT NOT NULL,
+  data TEXT NOT NULL,
+  bytes INTEGER NOT NULL DEFAULT 0,
+  uploaded_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_guest_documents_guest ON guest_documents(guest_id);
 `;
+
+const DOC_TYPES = { passport: "Passport", national_id: "National ID", driving_licence: "Driving licence",
+                    residence_permit: "Residence permit", other: "Other photo ID" };
+const DOC_MIME = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+const DOC_MAX_BYTES = 5 * 1024 * 1024;
 
 // Fields the card accepts (anything else in the request is ignored).
 const FIELDS = [
@@ -83,7 +104,65 @@ async function cardData(r, card) {
   return { ...pre, ...saved };
 }
 
+// Staff-only access to ID copies. On Supabase, row-level security with no policies keeps the
+// table closed to the public API keys; the app itself connects as the database owner.
+async function protectDocuments() {
+  if (db.isPostgres) await db.exec("ALTER TABLE guest_documents ENABLE ROW LEVEL SECURITY");
+}
+
 function registerRegistrationRoutes(app) {
+
+  // ---------------- photo ID copies ----------------
+  app.get("/api/reservations/:id/documents", requireAuth, async (req, res) => {
+    const r = (await db.prepare("SELECT id, guest_id FROM reservations WHERE id = ?").get(Number(req.params.id)));
+    if (!r) return res.status(404).json({ error: "Reservation not found" });
+    res.json((await db.prepare(`
+      SELECT id, reservation_id, doc_type, side, mime, bytes, uploaded_by, created_at
+      FROM guest_documents WHERE guest_id = ? ORDER BY id DESC`).all(r.guest_id))
+      .map((d) => ({ ...d, type_label: DOC_TYPES[d.doc_type] || d.doc_type, this_stay: d.reservation_id === r.id })));
+  });
+
+  app.post("/api/reservations/:id/documents", requireAuth, require("express").json({ limit: "8mb" }), async (req, res) => {
+    const r = (await db.prepare("SELECT id, guest_id, property_id, code FROM reservations WHERE id = ?").get(Number(req.params.id)));
+    if (!r) return res.status(404).json({ error: "Reservation not found" });
+    const b = req.body || {};
+    const mime = String(b.mime || "");
+    if (!DOC_MIME.includes(mime)) return res.status(400).json({ error: "Use a photo (JPG, PNG) or a PDF scan" });
+    const data = String(b.data || "").replace(/^data:[^,]*,/, "");
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(data)) return res.status(400).json({ error: "The file could not be read" });
+    const bytes = Math.floor(data.replace(/\s/g, "").length * 3 / 4);
+    if (!bytes) return res.status(400).json({ error: "The file is empty" });
+    if (bytes > DOC_MAX_BYTES) return res.status(400).json({ error: "The file is too large (5 MB at most)" });
+    const docType = DOC_TYPES[b.doc_type] ? b.doc_type : "other";
+    const side = b.side === "back" ? "back" : "front";
+    const id = (await db.prepare(`
+      INSERT INTO guest_documents (guest_id, reservation_id, doc_type, side, mime, data, bytes, uploaded_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(r.guest_id, r.id, docType, side, mime, data, bytes, req.user.name)).lastInsertRowid;
+    (await logActivity(r.property_id, req.user.name, "id_copy_added", `${DOC_TYPES[docType]} (${side}) for ${r.code}`));
+    res.status(201).json({ id });
+  });
+
+  app.get("/api/documents/:id/file", requireAuth, async (req, res) => {
+    const d = (await db.prepare("SELECT mime, data FROM guest_documents WHERE id = ?").get(Number(req.params.id)));
+    if (!d) return res.status(404).json({ error: "Document not found" });
+    res.set("Content-Type", d.mime);
+    res.set("Cache-Control", "private, no-store");
+    res.set("Content-Disposition", "inline");
+    res.send(Buffer.from(d.data, "base64"));
+  });
+
+  app.delete("/api/documents/:id", requireAuth, async (req, res) => {
+    const d = (await db.prepare(`
+      SELECT gd.id, gd.doc_type, gd.side, r.property_id, r.code FROM guest_documents gd
+      LEFT JOIN reservations r ON r.id = gd.reservation_id WHERE gd.id = ?`).get(Number(req.params.id)));
+    if (!d) return res.status(404).json({ error: "Document not found" });
+    (await db.prepare("DELETE FROM guest_documents WHERE id = ?").run(d.id));
+    if (d.property_id) (await logActivity(d.property_id, req.user.name, "id_copy_removed",
+      `${DOC_TYPES[d.doc_type] || d.doc_type} (${d.side}) for ${d.code}`));
+    res.json({ ok: true });
+  });
+
   app.get("/api/reservations/:id/registration", requireAuth, async (req, res) => {
     const r = (await loadReservation(Number(req.params.id)));
     if (!r) return res.status(404).json({ error: "Reservation not found" });
@@ -151,4 +230,4 @@ function registerRegistrationRoutes(app) {
   });
 }
 
-module.exports = { REGISTRATION_SCHEMA, registerRegistrationRoutes };
+module.exports = { protectDocuments, REGISTRATION_SCHEMA, registerRegistrationRoutes };
