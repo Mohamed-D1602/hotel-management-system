@@ -315,37 +315,108 @@ function registerReservationRoutes(app) {
       "SELECT COUNT(*) AS n FROM rooms WHERE property_id = ? AND status = 'occupied'"
     ).get(pid)).n;
 
-    const arrivals = (await db.prepare(`
-      SELECT res.id, res.code, g.full_name AS guest_name, t.name AS room_type_name,
-             r.number AS room_number, res.status
+    // Reservation rows with what the front desk needs at a glance.
+    const RES_SELECT = `
+      SELECT res.id, res.code, res.room_id, res.room_type_id, res.check_in, res.check_out,
+             res.adults, res.children, res.nightly_rate, res.total, res.status, res.notes,
+             g.full_name AS guest_name, g.phone AS guest_phone, t.name AS room_type_name,
+             r.number AS room_number,
+             COALESCE((SELECT SUM(amount) FROM payments WHERE reservation_id = res.id), 0) AS paid
       FROM reservations res
       JOIN guests g ON g.id = res.guest_id
       JOIN room_types t ON t.id = res.room_type_id
-      LEFT JOIN rooms r ON r.id = res.room_id
+      LEFT JOIN rooms r ON r.id = res.room_id`;
+    const withBalance = (rows) => rows.map((x) => ({ ...x, balance: Math.max(0, x.total - x.paid) }));
+
+    const arrivals = withBalance(await db.prepare(`${RES_SELECT}
       WHERE res.property_id = ? AND res.check_in = ? AND res.status IN ('booked','checked_in')
-      ORDER BY g.full_name`).all(pid, today));
+      ORDER BY res.status DESC, g.full_name`).all(pid, today));
 
-    const departures = (await db.prepare(`
-      SELECT res.id, res.code, g.full_name AS guest_name, t.name AS room_type_name,
-             r.number AS room_number, res.status
-      FROM reservations res
-      JOIN guests g ON g.id = res.guest_id
-      JOIN room_types t ON t.id = res.room_type_id
-      LEFT JOIN rooms r ON r.id = res.room_id
+    const departures = withBalance(await db.prepare(`${RES_SELECT}
       WHERE res.property_id = ? AND res.check_out = ? AND res.status IN ('checked_in','checked_out')
-      ORDER BY g.full_name`).all(pid, today));
+      ORDER BY res.status, g.full_name`).all(pid, today));
 
-    const dirty = (await db.prepare(
-      "SELECT COUNT(*) AS n FROM rooms WHERE property_id = ? AND housekeeping = 'dirty'"
-    ).get(pid)).n;
+    const inHouse = withBalance(await db.prepare(`${RES_SELECT}
+      WHERE res.property_id = ? AND res.status = 'checked_in'
+      ORDER BY LENGTH(r.number), r.number`).all(pid));
+
+    const hk = await db.prepare(`
+      SELECT
+        SUM(CASE WHEN housekeeping = 'dirty' THEN 1 ELSE 0 END) AS dirty,
+        SUM(CASE WHEN housekeeping = 'inspected' THEN 1 ELSE 0 END) AS inspected,
+        SUM(CASE WHEN status = 'out_of_service' THEN 1 ELSE 0 END) AS out_of_service,
+        SUM(CASE WHEN status = 'available' AND housekeeping != 'dirty' THEN 1 ELSE 0 END) AS ready
+      FROM rooms WHERE property_id = ?`).get(pid);
+
+    const collectedToday = (await db.prepare(`
+      SELECT COALESCE(SUM(p.amount), 0) AS amount FROM payments p
+      JOIN reservations r ON r.id = p.reservation_id
+      WHERE r.property_id = ? AND substr(p.paid_at, 1, 10) = ?`).get(pid, today)).amount;
+
+    const toCollect = inHouse.reduce((s, x) => s + x.balance, 0);
+
+    const adr = inHouse.length
+      ? Math.round(inHouse.reduce((s, x) => s + (x.nightly_rate || 0), 0) / inHouse.length) : 0;
 
     res.json({
       date: today,
       rooms: { total: totalRooms, occupied, available: totalRooms - occupied },
       occupancy_pct: totalRooms ? Math.round((occupied / totalRooms) * 100) : 0,
+      adr,
       arrivals,
       departures,
-      housekeeping_dirty: dirty,
+      in_house: inHouse,
+      housekeeping_dirty: hk.dirty || 0,
+      housekeeping: { dirty: hk.dirty || 0, inspected: hk.inspected || 0,
+                      out_of_service: hk.out_of_service || 0, ready: hk.ready || 0 },
+      money: { collected_today: collectedToday, to_collect: toCollect },
+    });
+  });
+
+  // ---------------- room board ----------------
+  // Every room with what is happening in it today (guest, arriving, due out).
+  app.get("/api/properties/:id/room-board", requireAuth, async (req, res) => {
+    const pid = req.params.id;
+    const today = new Date().toISOString().slice(0, 10);
+    const rooms = await db.prepare(`
+      SELECT r.id, r.number, r.floor, r.status, r.housekeeping, t.name AS room_type_name
+      FROM rooms r JOIN room_types t ON t.id = r.room_type_id
+      WHERE r.property_id = ? ORDER BY r.floor DESC, LENGTH(r.number), r.number`).all(pid);
+    const stays = await db.prepare(`
+      SELECT res.id, res.room_id, res.status, res.check_in, res.check_out, res.total, res.notes,
+             g.full_name AS guest_name,
+             COALESCE((SELECT SUM(amount) FROM payments WHERE reservation_id = res.id), 0) AS paid
+      FROM reservations res JOIN guests g ON g.id = res.guest_id
+      WHERE res.property_id = ? AND res.room_id IS NOT NULL
+        AND (res.status = 'checked_in' OR (res.status = 'booked' AND res.check_in = ?))`).all(pid, today);
+    const byRoom = {};
+    for (const s of stays) {
+      const entry = byRoom[s.room_id] || (byRoom[s.room_id] = {});
+      if (s.status === "checked_in") entry.current = s; else entry.arriving = s;
+    }
+    const unassigned = await db.prepare(`
+      SELECT res.id, res.check_in, res.check_out, g.full_name AS guest_name, t.name AS room_type_name
+      FROM reservations res JOIN guests g ON g.id = res.guest_id JOIN room_types t ON t.id = res.room_type_id
+      WHERE res.property_id = ? AND res.status = 'booked' AND res.check_in = ? AND res.room_id IS NULL
+      ORDER BY g.full_name`).all(pid, today);
+    res.json({
+      date: today,
+      unassigned_arrivals: unassigned,
+      rooms: rooms.map((r) => {
+        const e = byRoom[r.id] || {};
+        const cur = e.current, arr = e.arriving;
+        let state = "ready";
+        if (r.status === "out_of_service") state = "out_of_order";
+        else if (cur && cur.check_out <= today) state = "due_out";
+        else if (cur) state = "occupied";
+        else if (arr) state = "arriving";
+        else if (r.housekeeping === "dirty") state = "dirty";
+        return { ...r, state,
+          guest_name: cur ? cur.guest_name : arr ? arr.guest_name : null,
+          reservation_id: cur ? cur.id : arr ? arr.id : null,
+          check_out: cur ? cur.check_out : arr ? arr.check_out : null,
+          balance: cur ? Math.max(0, cur.total - cur.paid) : 0 };
+      }),
     });
   });
 }

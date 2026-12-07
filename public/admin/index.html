@@ -3,55 +3,88 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>HMS — Front Desk</title>
+<title>Kanon Hotel — Back office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700;800&family=Reem+Kufi:wght@500&display=swap" />
 <link rel="stylesheet" href="/admin/styles.css" />
 </head>
 <body>
 
 <!-- ======================= Sign in ======================= -->
 <div id="login-view" class="login-wrap hidden">
-  <form id="login-form" class="login-card">
-    <div class="login-mark">HMS</div>
-    <h1>Front Desk</h1>
-    <p class="login-sub">Sign in to manage your properties</p>
-    <label>Email
-      <input type="email" id="login-email" autocomplete="username" required />
-    </label>
-    <label>Password
-      <input type="password" id="login-password" autocomplete="current-password" required />
-    </label>
-    <button type="submit" class="btn btn-primary btn-block">Sign in</button>
-    <p id="login-error" class="form-error"></p>
-  </form>
+  <section class="login-brand" aria-hidden="true">
+    <div>
+      <div class="wordmark">KANON</div>
+      <div class="wordmark-sub">HOTELS · BACK OFFICE</div>
+    </div>
+    <div>
+      <h2>Every room, every guest, one calm screen.</h2>
+      <p>Front desk, reservations, housekeeping and accounts for Kanon Hotel, 15th Street, Al-Amarat.</p>
+      <div class="ar" lang="ar" dir="rtl">فندق كانون · الخرطوم</div>
+    </div>
+    <div class="login-foot">Staff access only</div>
+  </section>
+  <div class="login-side">
+    <form id="login-form" class="login-card">
+      <div class="login-mark">STAFF SIGN IN</div>
+      <h1>Welcome back</h1>
+      <p class="login-sub">Sign in with your Kanon staff account.</p>
+      <label>Email
+        <input type="email" id="login-email" autocomplete="username" required />
+      </label>
+      <label>Password
+        <input type="password" id="login-password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+      <p id="login-error" class="form-error"></p>
+    </form>
+  </div>
 </div>
 
 <!-- ======================= App shell ======================= -->
 <div id="app-view" class="app hidden">
   <aside class="sidebar">
-    <div class="sidebar-mark">HMS</div>
+    <div class="sidebar-mark">
+      <div class="wordmark">KANON</div>
+      <div class="wordmark-sub">BACK OFFICE</div>
+    </div>
     <select id="property-switcher" class="property-switcher" aria-label="Property"></select>
     <nav class="nav">
-      <button class="nav-item active" data-page="dashboard">Dashboard</button>
-      <button class="nav-item" data-page="reservations">Reservations</button>
-      <button class="nav-item" data-page="requests">Requests <span id="req-badge" class="nav-badge hidden"></span></button>
-      <button class="nav-item" data-page="rooms">Rooms</button>
-      <button class="nav-item" data-page="guests">Guests</button>
-      <button class="nav-item" data-page="housekeeping">Housekeeping</button>
-      <button class="nav-item" data-page="accounts">Accounts</button>
-      <button class="nav-item" data-page="activity">Activity</button>
-      <button class="nav-item" data-page="room-types">Room types &amp; rates</button>
-      <button class="nav-item" data-page="properties">Properties</button>
-      <button class="nav-item" data-page="settings">Settings</button>
+      <div class="nav-group">FRONT DESK</div>
+      <button class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Today</span></button>
+      <button class="nav-item" data-page="board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Room board</span></button>
+      <button class="nav-item" data-page="reservations"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Reservations</span></button>
+      <button class="nav-item" data-page="requests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg><span>Requests</span> <span id="req-badge" class="nav-badge hidden"></span></button>
+      <button class="nav-item" data-page="rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V7l9-4 9 4v13"/><path d="M9 20v-6h6v6"/></svg><span>Rooms</span></button>
+      <button class="nav-item" data-page="guests"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg><span>Guests</span></button>
+      <button class="nav-item" data-page="housekeeping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21l6-6M14 4l6 6-7 7-6-6z"/><path d="M11 7l6 6"/></svg><span>Housekeeping</span></button>
+      <div class="nav-group">MANAGEMENT</div>
+      <button class="nav-item" data-page="accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Accounts &amp; reports</span></button>
+      <button class="nav-item" data-page="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span></button>
+      <button class="nav-item" data-page="room-types"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Room types &amp; rates</span></button>
+      <button class="nav-item" data-page="properties"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5l7-3 7 3v16"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg><span>Properties</span></button>
+      <button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
     </nav>
+    <div class="audit-card">
+      <strong>Night audit</strong>
+      <span id="audit-text">The business day closes at midnight.</span>
+      <button type="button" id="audit-open">Open accounts &rarr;</button>
+    </div>
     <div class="sidebar-footer">
-      <div id="user-name" class="user-name"></div>
-      <button id="logout-btn" class="btn btn-ghost">Sign out</button>
+      <div id="user-avatar" class="avatar">K</div>
+      <div class="user-block">
+        <div id="user-name" class="user-name"></div>
+        <div id="user-role" class="user-role"></div>
+      </div>
+      <button id="logout-btn" class="icon-btn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </div>
   </aside>
 
   <main class="content">
     <div id="demo-banner" class="demo-banner hidden">Demo version with fictional sample data · <a href="/demo.html" target="_blank" rel="noopener">What to try</a></div>
     <div id="page-dashboard" class="page"></div>
+    <div id="page-board" class="page hidden"></div>
     <div id="page-requests" class="page hidden"></div>
     <div id="page-reservations" class="page hidden"></div>
     <div id="page-rooms" class="page hidden"></div>

@@ -1,4 +1,4 @@
-/* HMS Front Desk — single-page app (no build step). */
+/* Kanon Hotel back office — single-page app (no build step). */
 "use strict";
 
 // ---------------------------------------------------------------- state
@@ -106,7 +106,9 @@ async function boot() {
 async function enterApp() {
   $("#login-view").classList.add("hidden");
   $("#app-view").classList.remove("hidden");
-  $("#user-name").textContent = `${state.user.name} · ${state.user.role}`;
+  $("#user-name").textContent = state.user.name;
+  $("#user-role").textContent = String(state.user.role || "").replace("_", " ");
+  $("#user-avatar").textContent = initials(state.user.name);
   state.properties = await api("/api/properties");
   if (!state.propertyId || !currentProperty()) {
     state.propertyId = state.properties[0]?.id || null;
@@ -131,6 +133,7 @@ function navigate(page) {
   $(`#page-${page}`).classList.remove("hidden");
   const renderers = {
     dashboard: renderDashboard,
+    board: renderBoard,
     reservations: renderReservations,
     requests: renderRequests,
     rooms: renderRooms,
@@ -146,49 +149,324 @@ function navigate(page) {
   updateRequestBadge();
 }
 
-// ---------------------------------------------------------------- dashboard
+// ---------------------------------------------------------------- shared helpers
+function refreshPage() { navigate(state.page); }
+const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const typeAbbr = (name) => String(name || "").split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 3);
+function niceDate(iso) {
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+// ---------------------------------------------------------------- today (dashboard)
 async function renderDashboard() {
   const root = $("#page-dashboard");
   const p = currentProperty();
   if (!p) { root.innerHTML = `<p class="empty">Add a property to get started.</p>`; return; }
-  const d = await api(`/api/properties/${p.id}/dashboard`);
+  const [d, reqs] = await Promise.all([
+    api(`/api/properties/${p.id}/dashboard`),
+    api(`/api/properties/${p.id}/requests?status=new`).catch(() => []),
+  ]);
+  const tab = root.dataset.tab || "arrivals";
+  const firstName = (state.user?.name || "").split(" ")[0];
+  const arrivedCount = d.arrivals.filter((a) => a.status === "checked_in").length;
+  const departedCount = d.departures.filter((a) => a.status === "checked_out").length;
+  const hk = d.housekeeping || { dirty: d.housekeeping_dirty, ready: 0, out_of_service: 0 };
+  const allRooms = d.rooms.total + (hk.out_of_service || 0);
+  const pct = (n) => allRooms ? (n / allRooms) * 100 : 0;
+  const lists = { arrivals: d.arrivals, departures: d.departures, inhouse: d.in_house || [] };
+  const list = lists[tab];
 
-  const listRows = (items, emptyText) => items.length
-    ? items.map((a) => `
-        <tr>
-          <td>${esc(a.guest_name)}</td>
-          <td>${esc(a.room_type_name)}</td>
-          <td>${esc(a.room_number || "—")}</td>
-          <td><span class="badge badge-${a.status}">${esc(a.status.replace("_", " "))}</span></td>
-        </tr>`).join("")
-    : `<tr><td colspan="4" class="empty">${emptyText}</td></tr>`;
+  const actionFor = (r) => {
+    if (tab === "arrivals" && r.status === "booked")
+      return `<button class="btn btn-small btn-primary" data-act="check-in" data-id="${r.id}">Check in</button>`;
+    if (r.status === "checked_in" && (tab === "departures" || r.check_out <= d.date))
+      return `<button class="btn btn-small btn-gold" data-act="check-out" data-id="${r.id}">Check out</button>`;
+    if (r.status === "checked_in")
+      return `<button class="btn btn-small" data-act="payments" data-id="${r.id}">Folio</button>`;
+    return `<button class="btn btn-small" data-act="invoice" data-id="${r.id}">Invoice</button>`;
+  };
+  const statusPill = (r) => {
+    if (tab === "arrivals") return r.status === "checked_in"
+      ? `<span class="badge badge-checked_in">Arrived</span>` : `<span class="badge badge-booked">Expected</span>`;
+    if (tab === "departures") return r.status === "checked_out"
+      ? `<span class="badge badge-checked_out">Left</span>` : `<span class="badge badge-occupied">Due out</span>`;
+    return r.balance > 0 ? `<span class="badge badge-dirty">Owes ${money(r.balance)}</span>` : `<span class="badge badge-checked_in">Settled</span>`;
+  };
+  const guests = (r) => `${r.adults || 1} adult${(r.adults || 1) > 1 ? "s" : ""}${r.children ? ` · ${r.children} child${r.children > 1 ? "ren" : ""}` : ""}`;
+
+  root.innerHTML = `
+    <div class="today-head">
+      <div>
+        <div class="eyebrow">${esc(niceDate(d.date))} · Hotel day</div>
+        <h2>${greeting()}${firstName ? `, <em>${esc(firstName)}</em>` : ""}</h2>
+      </div>
+      <div class="today-tools">
+        <div class="search-pill">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="today-search" type="search" placeholder="Guest, room or booking code" autocomplete="off" aria-label="Search">
+          <div id="today-results" class="search-results hidden"></div>
+        </div>
+        <button class="btn btn-primary" id="dash-new-res">+ New reservation</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="stat-card hero">
+        <div class="stat-label">Occupancy tonight</div>
+        <div class="stat-value">${d.occupancy_pct}<small style="color:rgba(255,255,255,.6)">%</small></div>
+        <div class="meter"><span style="width:${d.occupancy_pct}%"></span></div>
+        <div class="stat-note">${d.rooms.occupied} of ${d.rooms.total} rooms${d.adr ? ` · avg rate ${money(d.adr)}` : ""}</div>
+      </div>
+      <div class="stat-card"><div class="stat-label">Arrivals</div>
+        <div class="stat-value">${d.arrivals.length}</div><div class="stat-note">${arrivedCount} checked in · ${d.arrivals.length - arrivedCount} expected</div></div>
+      <div class="stat-card"><div class="stat-label">Departures</div>
+        <div class="stat-value">${d.departures.length}</div><div class="stat-note">${departedCount} left · ${d.departures.length - departedCount} due out</div></div>
+      <div class="stat-card"><div class="stat-label">To clean</div>
+        <div class="stat-value">${hk.dirty}</div><div class="stat-note">${hk.ready || 0} rooms ready to sell</div></div>
+      <div class="stat-card accent"><div class="stat-label">Collected today</div>
+        <div class="stat-value" style="font-size:30px">${money(d.money?.collected_today || 0)}</div>
+        <div class="stat-note">Still to collect: <span class="${d.money?.to_collect ? "owed" : ""}">${money(d.money?.to_collect || 0)}</span></div></div>
+    </div>
+
+    <div class="today-cols">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${tab === "arrivals" ? "Arriving today" : tab === "departures" ? "Leaving today" : "In house"}</h3>
+          <div class="tabs" role="tablist">
+            ${[["arrivals", "Arrivals"], ["departures", "Departures"], ["inhouse", "In house"]].map(([k, l]) =>
+              `<button role="tab" data-tab="${k}" class="${k === tab ? "on" : ""}">${l}<span>${lists[k].length}</span></button>`).join("")}
+          </div>
+        </div>
+        <div class="guest-list">
+          ${list.length ? list.map((r) => `
+            <div class="guest-row">
+              <div class="initials">${esc(initials(r.guest_name))}</div>
+              <div style="min-width:0"><div class="g-name">${esc(r.guest_name)}</div>
+                <div class="g-meta">${esc(r.code)} · ${guests(r)} · ${esc(r.check_in.slice(5))} → ${esc(r.check_out.slice(5))}</div></div>
+              <div class="g-room">${r.room_number ? `<strong>${esc(r.room_number)}</strong>` : `<span class="g-meta">No room yet · </span>`}<span class="g-meta">${esc(r.room_type_name)}</span></div>
+              ${statusPill(r)}
+              <div class="row-actions">${actionFor(r)}</div>
+            </div>`).join("")
+          : `<p class="empty">${tab === "arrivals" ? "No arrivals today." : tab === "departures" ? "No departures today." : "No guests in house."}</p>`}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h3>New requests</h3>
+            <button class="btn btn-small" id="dash-all-req">All requests</button></div>
+          <div class="req-mini">
+            ${reqs.length ? reqs.slice(0, 3).map((r) => `
+              <button class="req-item" data-go="requests">
+                <span class="tag">${esc((REQ_TYPES[r.type] || r.type).toUpperCase())}</span>
+                <div class="req-who">${esc(r.name || "Website guest")}</div>
+                <div class="req-what">${esc(r.summary || "")}</div>
+              </button>`).join("") + (reqs.length > 3 ? `<p class="g-meta" style="margin:0">+ ${reqs.length - 3} more waiting</p>` : "")
+            : `<p class="empty">No new requests. Website and WhatsApp requests land here.</p>`}
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Rooms right now</h3>
+            <button class="btn btn-small" id="dash-board">Room board</button></div>
+          <div class="stack-bar">
+            <span style="width:${pct(d.rooms.occupied)}%;background:var(--navy)"></span>
+            <span style="width:${pct(hk.dirty)}%;background:#E8A39B"></span>
+            <span style="width:${pct(hk.ready)}%;background:var(--gold)"></span>
+            <span style="width:${pct(hk.out_of_service)}%;background:#5B6880"></span>
+          </div>
+          <div class="legend">
+            <div><i class="dot" style="background:var(--navy)"></i>Occupied<b>${d.rooms.occupied}</b></div>
+            <div><i class="dot" style="background:#E8A39B"></i>To clean<b>${hk.dirty}</b></div>
+            <div><i class="dot" style="background:var(--gold)"></i>Ready<b>${hk.ready}</b></div>
+            <div><i class="dot" style="background:#5B6880"></i>Out of order<b>${hk.out_of_service}</b></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  $("#dash-new-res").addEventListener("click", () => newReservationModal());
+  $("#dash-all-req").addEventListener("click", () => navigate("requests"));
+  $("#dash-board").addEventListener("click", () => navigate("board"));
+  root.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => navigate(b.dataset.go)));
+  root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+    root.dataset.tab = b.dataset.tab; renderDashboard().catch((e) => toast(e.message, true));
+  }));
+  root.querySelectorAll("[data-act]").forEach((btn) =>
+    btn.addEventListener("click", () => reservationAction(btn.dataset.act, Number(btn.dataset.id), list)));
+  wireSearch();
+}
+
+// Quick search: guests by name/phone, and reservations by code or room number.
+function wireSearch() {
+  const input = $("#today-search"), box = $("#today-results");
+  let timer, seq = 0;
+  const close = () => box.classList.add("hidden");
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) return close();
+    timer = setTimeout(async () => {
+      const my = ++seq;
+      const p = currentProperty();
+      const [guests, res] = await Promise.all([
+        api(`/api/guests?q=${encodeURIComponent(q)}`).catch(() => []),
+        api(`/api/properties/${p.id}/reservations`).catch(() => []),
+      ]);
+      if (my !== seq) return;
+      const ql = q.toLowerCase();
+      const hits = res.filter((r) => (r.code || "").toLowerCase().includes(ql) || String(r.room_number || "") === q
+        || (r.guest_name || "").toLowerCase().includes(ql)).slice(0, 6);
+      const guestOnly = guests.filter((g) => !hits.some((h) => h.guest_name === g.full_name)).slice(0, 4);
+      box.innerHTML = hits.map((r) => `
+          <button data-res="${r.id}"><b>${esc(r.guest_name)}</b> · ${esc(r.code)}
+            <small>${r.room_number ? "Room " + esc(r.room_number) + " · " : ""}${esc(r.check_in)} → ${esc(r.check_out)} · ${esc(r.status.replace("_", " "))}</small></button>`).join("")
+        + guestOnly.map((g) => `<button data-guest="${g.id}"><b>${esc(g.full_name)}</b><small>Guest profile${g.phone ? " · " + esc(g.phone) : ""}</small></button>`).join("")
+        || `<button disabled><small>No guest, room or booking matches “${esc(q)}”.</small></button>`;
+      box.classList.remove("hidden");
+      box.querySelectorAll("[data-res]").forEach((b) => b.addEventListener("click", () => {
+        const r = hits.find((x) => x.id === Number(b.dataset.res)); close(); paymentsModal(r);
+      }));
+      box.querySelectorAll("[data-guest]").forEach((b) => b.addEventListener("click", () => {
+        close(); $("#page-guests").dataset.q = input.value.trim(); navigate("guests");
+      }));
+    }, 220);
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") { input.value = ""; close(); } });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".search-pill")) close(); });
+}
+
+// ---------------------------------------------------------------- room board
+const BOARD_STATES = {
+  occupied: "Occupied", arriving: "Arriving", due_out: "Due out",
+  dirty: "To clean", ready: "Ready", out_of_order: "Out of order",
+};
+async function renderBoard() {
+  const root = $("#page-board");
+  const p = currentProperty();
+  if (!p) { root.innerHTML = ""; return; }
+  const [b, d] = await Promise.all([
+    api(`/api/properties/${p.id}/room-board`),
+    api(`/api/properties/${p.id}/dashboard`),
+  ]);
+  const filter = root.dataset.filter || "all";
+  const count = (s) => b.rooms.filter((r) => r.state === s).length;
+  const filters = [["all", "All", b.rooms.length], ["arriving", "Arriving", count("arriving")],
+    ["due_out", "Due out", count("due_out")], ["dirty", "To clean", count("dirty")], ["ready", "Ready", count("ready")]];
+  const floors = {};
+  for (const r of b.rooms) (floors[r.floor ?? 0] = floors[r.floor ?? 0] || []).push(r);
+  const floorKeys = Object.keys(floors).map(Number).sort((a, c) => c - a);
+  const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+  const expected = d.arrivals.filter((a) => a.status === "booked");
+  const dueOut = d.departures.filter((a) => a.status === "checked_in");
+  const tileText = (r) => r.guest_name ? esc(r.guest_name)
+    : r.state === "dirty" ? "Needs cleaning" : r.state === "out_of_order" ? "Out of order" : "Vacant · ready";
 
   root.innerHTML = `
     <div class="page-head">
-      <div>
-        <h2>${esc(p.name)}</h2>
-        <p class="page-sub">${esc(p.city)}, ${esc(p.country)} · ${esc(d.date)}</p>
+      <div><div class="eyebrow">${esc(p.name)} · ${esc(niceDate(b.date))}</div><h2>Room board</h2></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <div class="chips">${filters.map(([k, l, n]) =>
+          `<button class="chip ${k === filter ? "on" : ""}" data-filter="${k}">${l}<span>${n}</span></button>`).join("")}</div>
+        <button class="btn btn-gold" id="board-new">+ Walk-in / New booking</button>
       </div>
-      <button class="btn btn-primary" id="dash-new-res">New reservation</button>
     </div>
-    <div class="cards">
-      <div class="stat-card accent"><div class="stat-label">Occupancy</div><div class="stat-value">${d.occupancy_pct}%</div></div>
-      <div class="stat-card"><div class="stat-label">Rooms occupied</div><div class="stat-value">${d.rooms.occupied} / ${d.rooms.total}</div></div>
-      <div class="stat-card"><div class="stat-label">Arrivals today</div><div class="stat-value">${d.arrivals.length}</div></div>
-      <div class="stat-card"><div class="stat-label">Departures today</div><div class="stat-value">${d.departures.length}</div></div>
-      <div class="stat-card"><div class="stat-label">Rooms to clean</div><div class="stat-value">${d.housekeeping_dirty}</div></div>
-    </div>
-    <div class="panel">
-      <h3>Arrivals — ${esc(d.date)}</h3>
-      <table><thead><tr><th>Guest</th><th>Room type</th><th>Room</th><th>Status</th></tr></thead>
-      <tbody>${listRows(d.arrivals, "No arrivals today")}</tbody></table>
-    </div>
-    <div class="panel">
-      <h3>Departures — ${esc(d.date)}</h3>
-      <table><thead><tr><th>Guest</th><th>Room type</th><th>Room</th><th>Status</th></tr></thead>
-      <tbody>${listRows(d.departures, "No departures today")}</tbody></table>
+    <div class="board-wrap">
+      <div class="panel">
+        ${floorKeys.length ? floorKeys.map((f) => `
+          <div class="floor">
+            <div class="floor-label"><b>${f ? ordinal(f) : "—"}</b>FLOOR</div>
+            <div class="tiles">${floors[f].map((r) => `
+              <button class="tile st-${r.state} ${filter !== "all" && r.state !== filter ? "dim" : ""}" data-room="${r.id}"
+                title="Room ${esc(r.number)} · ${esc(r.room_type_name)} · ${BOARD_STATES[r.state]}">
+                <span class="t-num">${esc(r.number)}<span class="t-type">${esc(typeAbbr(r.room_type_name))}</span></span>
+                <span class="t-who">${tileText(r)}</span>
+              </button>`).join("")}</div>
+          </div>`).join("") : `<p class="empty">No rooms yet. Add rooms on the Rooms page.</p>`}
+        <div class="board-legend">
+          <div><i class="dot" style="background:var(--navy)"></i>Occupied</div>
+          <div><i class="dot" style="background:#fff;border:2px solid var(--azure)"></i>Arriving today</div>
+          <div><i class="dot" style="background:var(--warn-soft)"></i>Due out</div>
+          <div><i class="dot" style="background:var(--bad-soft);border:1px solid #F2C5BF"></i>To clean</div>
+          <div><i class="dot" style="background:#fff;border:1px solid var(--mist)"></i>Ready</div>
+          <div><i class="dot" style="background:#5B6880"></i>Out of order</div>
+        </div>
+      </div>
+      <div>
+        <div class="mini-kpis">
+          <div class="stat-card hero"><div class="stat-label">Occupancy</div><div class="stat-value">${d.occupancy_pct}%</div></div>
+          <div class="stat-card"><div class="stat-label">To collect</div><div class="stat-value" style="font-size:22px">${money(d.money?.to_collect || 0)}</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Arriving</h3><span class="badge badge-booked">${expected.length}</span></div>
+          <div class="side-list">${expected.length ? expected.map((a) => `
+            <div class="s-row"><div>${esc(a.guest_name)}<small>${a.room_number ? "Room " + esc(a.room_number) : "No room yet"} · ${esc(a.room_type_name)}</small></div>
+              <button class="btn btn-small btn-primary" data-act="check-in" data-id="${a.id}">Check in</button></div>`).join("")
+            : `<p class="empty">Everyone expected today has arrived.</p>`}</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Due out</h3><span class="badge badge-occupied">${dueOut.length}</span></div>
+          <div class="side-list">${dueOut.length ? dueOut.map((a) => `
+            <div class="s-row"><div>${esc(a.guest_name)}<small>Room ${esc(a.room_number || "—")}${a.balance ? ` · <span class="owed">owes ${money(a.balance)}</span>` : " · settled"}</small></div>
+              <button class="btn btn-small btn-gold" data-act="check-out" data-id="${a.id}">Check out</button></div>`).join("")
+            : `<p class="empty">No more departures today.</p>`}</div>
+        </div>
+        ${b.unassigned_arrivals.length ? `<p class="g-meta">${b.unassigned_arrivals.length} arrival(s) still need a room — use Check in to assign one.</p>` : ""}
+      </div>
     </div>`;
-  $("#dash-new-res").addEventListener("click", () => newReservationModal());
+
+  $("#board-new").addEventListener("click", () => newReservationModal());
+  root.querySelectorAll("[data-filter]").forEach((c) => c.addEventListener("click", () => {
+    root.dataset.filter = c.dataset.filter; renderBoard().catch((e) => toast(e.message, true));
+  }));
+  const sideList = [...expected, ...dueOut];
+  root.querySelectorAll("[data-act]").forEach((btn) =>
+    btn.addEventListener("click", () => reservationAction(btn.dataset.act, Number(btn.dataset.id), sideList)));
+  root.querySelectorAll("[data-room]").forEach((t) => t.addEventListener("click", () =>
+    roomTileAction(b.rooms.find((r) => r.id === Number(t.dataset.room)), d)));
+}
+
+// What clicking a room tile offers, depending on its state.
+async function roomTileAction(room, d) {
+  const resv = [...d.arrivals, ...d.departures, ...(d.in_house || [])].find((x) => x.id === room.reservation_id);
+  const title = `Room ${room.number} · ${room.room_type_name}`;
+  if (resv && (room.state === "occupied" || room.state === "due_out")) {
+    openModal(title, `
+      <p style="margin-top:0"><b>${esc(resv.guest_name)}</b> · ${esc(resv.code)}<br>
+        <span class="g-meta">${esc(resv.check_in)} → ${esc(resv.check_out)} · balance <span class="${resv.balance ? "owed" : ""}">${money(resv.balance)}</span></span></p>
+      <div class="row-actions">
+        <button type="button" class="btn btn-small" data-x="payments">Payments</button>
+        <button type="button" class="btn btn-small" data-x="edit">Edit / extend</button>
+        <button type="button" class="btn btn-small" data-x="invoice">Invoice</button>
+        <a class="btn btn-small" href="/admin/registration.html?id=${resv.id}" target="_blank" rel="noopener">Reg. card</a>
+      </div>`,
+      async (fd, close) => { await reservationAction("check-out", resv.id, [resv]); close(); }, "Check out");
+    $("#modal-root").querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => {
+      $("#modal-root").innerHTML = ""; reservationAction(b.dataset.x, resv.id, [resv]);
+    }));
+  } else if (resv && room.state === "arriving") {
+    reservationAction("check-in", resv.id, [resv]);
+  } else if (room.state === "dirty") {
+    openModal(title, `<p style="margin-top:0">This room is waiting for housekeeping.</p>`,
+      async (fd, close) => {
+        await api(`/api/rooms/${room.id}`, { method: "PUT", body: { housekeeping: "clean" } });
+        close(); toast(`Room ${room.number} marked clean`); refreshPage();
+      }, "Mark clean");
+  } else if (room.state === "out_of_order") {
+    openModal(title, `<p style="margin-top:0">This room is out of order.</p>`,
+      async (fd, close) => {
+        await api(`/api/rooms/${room.id}`, { method: "PUT", body: { status: "available" } });
+        close(); toast(`Room ${room.number} back in service`); refreshPage();
+      }, "Back in service");
+  } else {
+    openModal(title, `<p style="margin-top:0">Vacant and ready to sell.</p>
+      <p class="g-meta">Create a booking for tonight; check the guest in from the Today page or the Arriving list.</p>`,
+      async (fd, close) => { close(); newReservationModal(); }, "New booking");
+  }
 }
 
 // ---------------------------------------------------------------- reservations
@@ -279,7 +557,7 @@ async function reservationAction(act, id, list) {
     } else if (act === "payments") {
       return paymentsModal(r);
     }
-    renderReservations();
+    refreshPage();
   } catch (e) { toast(e.message, true); }
 }
 
@@ -300,7 +578,7 @@ async function assignRoomAndCheckIn(r) {
     async (fd, close) => {
       await api(`/api/reservations/${r.id}/check-in`, {
         method: "POST", body: { room_id: Number(fd.get("room_id")) } });
-      close(); toast(`Checked in ${r.guest_name}`); renderReservations();
+      close(); toast(`Checked in ${r.guest_name}`); refreshPage();
     }, "Check in");
 }
 
@@ -401,7 +679,7 @@ async function newReservationModal() {
       });
       close();
       toast(`Reservation created — ${out.nights} night(s), total ${money(out.total)}`);
-      if (state.page === "reservations") renderReservations(); else renderDashboard();
+      refreshPage();
     }, "Create reservation");
 
   // toggle new-guest fields; sync rate with room type
@@ -745,6 +1023,7 @@ $("#logout-btn").addEventListener("click", async () => {
 
 document.querySelectorAll(".nav-item").forEach((b) =>
   b.addEventListener("click", () => navigate(b.dataset.page)));
+$("#audit-open").addEventListener("click", () => navigate("accounts"));
 
 $("#property-switcher").addEventListener("change", (e) => {
   state.propertyId = Number(e.target.value);
@@ -1013,7 +1292,7 @@ function editReservationModal(r) {
           adults: Number(fd.get("adults")), notes: fd.get("notes"),
         },
       });
-      close(); toast(`Updated — new total ${money(out.total)}`); renderReservations();
+      close(); toast(`Updated — new total ${money(out.total)}`); refreshPage();
     });
 }
 
