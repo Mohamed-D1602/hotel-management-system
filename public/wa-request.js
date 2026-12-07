@@ -1,6 +1,6 @@
 // Shared engine for WhatsApp request forms (delegations, conference halls, restaurant).
 // Works on any static host. Each form declares:
-//   data-wa="249912390666"         WhatsApp number to receive the request (digits only)
+//   data-wa="…"                    WhatsApp number (digits only); contact.js sets it from one place
 //   data-title="Conference hall request — Kanon Hotel Khartoum"
 //   data-prefix="KC"               reference prefix
 // Each control that should appear in the message has data-msg="Label".

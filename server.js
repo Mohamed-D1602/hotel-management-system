@@ -4,6 +4,13 @@
 const path = require("path");
 const express = require("express");
 
+// Private settings (admin password etc.) from a .env file next to this one.
+// .env is never uploaded to GitHub (see .gitignore). Copy .env.example to .env to start.
+const envFile = path.join(__dirname, ".env");
+if (require("fs").existsSync(envFile) && typeof process.loadEnvFile === "function") {
+  process.loadEnvFile(envFile);
+}
+
 const { registerAuthRoutes } = require("./src/auth");
 const { registerCoreRoutes } = require("./src/core-routes");
 const { registerReservationRoutes } = require("./src/reservation-routes");

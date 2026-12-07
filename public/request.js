@@ -1,7 +1,7 @@
 // Booking request: builds a WhatsApp message to the reservations number.
 // Works on any static host (GitHub Pages) — no server needed.
 (function () {
-  const HOTEL_WHATSAPP = "249912390666"; // +249 91 239 0666, digits only for wa.me
+  const HOTEL_WHATSAPP = (window.KANON_CONTACT ? window.KANON_CONTACT.whatsapp : "+249 91 239 0666").replace(/\D/g, ""); // set in contact.js
 
   // Kanon Hotel Khartoum rate card, USD per room per night, inclusive of service & taxes.
   const ROOMS = [
