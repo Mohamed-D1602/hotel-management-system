@@ -110,7 +110,14 @@ data/                      SQLite database (created at runtime, git-ignored)
 
 ## Going live
 
-The system has two halves:
+**Now (free):** the public website runs on GitHub Pages and takes **booking requests**:
+`public/request.html` collects dates, room type, guests, the guest's WhatsApp number,
+optional email and other arrangements (airport transfer, early check-in…), then opens
+WhatsApp with the request written out to reservations on **+249 91 239 0666**
+(`HOTEL_WHATSAPP` in `public/request.js`). Staff confirm on WhatsApp and enter the
+booking in the back office. No server is needed for this.
+
+**Later (live online booking):** the system has two halves:
 
 | Where | What | Address |
 |---|---|---|

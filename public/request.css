@@ -1,0 +1,50 @@
+/* Booking request page (uses the home page palette from home.css) */
+.req { padding-top: 56px; }
+.req-intro { max-width: 720px; margin-bottom: 32px; }
+.req-intro h1 { font-size: clamp(40px, 5vw, 60px); margin-bottom: 12px; }
+.req-intro p { margin: 0 0 8px; color: var(--ink-soft); line-height: 1.6; font-size: 17px; }
+.req-ar { font-family: var(--arabic); color: var(--gold-dark) !important; }
+
+.req-layout { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.req-card { flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 20px; padding: 32px;
+  box-shadow: 0 18px 40px rgba(11,31,58,.08); display: flex; flex-direction: column; gap: 24px; }
+.req-card fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.req-card legend { font-family: var(--serif); font-size: 26px; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.req-card label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.req-card input:not([type=checkbox]), .req-card select, .req-card textarea {
+  min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  color: var(--navy); background: #fff; font: inherit; font-size: 15px; font-weight: 500; }
+.req-card textarea { resize: vertical; }
+.req-card input:focus, .req-card select:focus, .req-card textarea:focus { outline: 2px solid var(--azure); outline-offset: 1px; }
+.req-hint { font-weight: 500; color: #7A8597; font-size: 13px; }
+.row-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.row-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 16px; }
+.req-card .check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; color: var(--navy); }
+.req-card .check input { width: 20px; height: 20px; accent-color: var(--navy); }
+.req-error { margin: 0; min-height: 1em; color: #A3261B; font-weight: 600; }
+.req-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px;
+  border: 0; border-radius: 12px; background: #1F7A4D; color: #fff; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
+.req-submit:hover { background: #17633E; }
+.req-small { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+
+.req-summary { flex: 1 1 300px; min-width: 0; background: var(--navy); color: var(--ivory); border-radius: 20px; padding: 28px;
+  display: flex; flex-direction: column; gap: 16px; position: sticky; top: 96px; }
+.req-summary h2 { margin: 0; font-size: 30px; }
+.req-summary dl { margin: 0; display: flex; flex-direction: column; }
+.req-summary dl div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #22385A; }
+.req-summary dt { color: var(--mist); font-size: 14px; }
+.req-summary dd { margin: 0; text-align: right; font-weight: 600; }
+.s-total { font-family: var(--serif); font-size: 28px; color: var(--gold); }
+.req-summary .req-small { color: var(--mist); }
+.req-contact { display: flex; flex-direction: column; gap: 6px; font-size: 14px; padding-top: 8px; }
+.req-contact a { color: var(--gold); }
+
+.req-done { margin-top: 32px; background: #E6EFE8; border-radius: 20px; padding: 28px; }
+.req-done h2 { margin-bottom: 8px; font-size: 34px; }
+.req-done p { margin: 0 0 8px; line-height: 1.6; }
+
+@media (max-width: 720px) {
+  .req-card { padding: 22px; }
+  .req-summary { position: static; }
+}
