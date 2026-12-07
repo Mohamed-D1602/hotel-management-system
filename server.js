@@ -84,9 +84,12 @@ const PORT = process.env.PORT || 3000;
     await seedDemo(); // only when DEMO_MODE=1
   } catch (err) {
     console.error("Could not set up the database:", err.message);
-    console.error(process.env.DATABASE_URL
-      ? "Check DATABASE_URL (Supabase connection string) and that the database is reachable."
-      : "Check that the data folder is writable.");
+    if (process.env.DATABASE_URL) {
+      console.error(require("./src/dbdriver").describeDatabaseUrl(process.env.DATABASE_URL));
+      console.error("Check DATABASE_URL (Supabase → Connect → Session pooler) and that the project is not paused.");
+    } else {
+      console.error("Check that the data folder is writable.");
+    }
     process.exit(1);
   }
 app.listen(PORT, () => {
