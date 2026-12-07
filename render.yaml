@@ -1,24 +1,30 @@
-# Render Blueprint — FREE DEMO for management review.
-# Render → New → Blueprint → pick this repository. Render reads this file.
+# Render Blueprint — Kanon hotel system online, FREE: Render (server) + Supabase (database).
+# Render → New → Blueprint → pick this repository. Render reads this file and asks you
+# for the values marked "sync: false" (they are never stored in GitHub).
 #
-# Free plan: no permanent disk, so the database is rebuilt with fictional sample
-# data every time the service restarts (it also sleeps after 15 minutes idle and
-# takes about a minute to wake). That suits a demo; it is NOT for real bookings.
+# DATABASE_URL  → Supabase → your project → Connect → "Session pooler" → copy the URI and put
+#                 your database password in place of [YOUR-PASSWORD].
+#                 (Use the Session pooler: Render can't reach Supabase's "Direct connection".)
+# ADMIN_PASSWORD → the password for admin@kanon.example (at least 10 characters).
+# DEMO_MODE     → type 1 to add fictional sample guests and bookings for a management demo,
+#                 or leave it empty for a clean hotel.
 #
-# For the real hotel later: change plan to "starter", remove DEMO_MODE, and add
-#   - key: DATA_DIR           value: /var/data
-#   - key: ADMIN_PASSWORD     sync: false
-#   disk: { name: hotel-data, mountPath: /var/data, sizeGB: 1 }
+# The free Render plan sleeps after 15 minutes without visitors and takes about a minute
+# to wake up. Your data is safe in Supabase either way.
 services:
   - type: web
-    name: kanon-hotels-demo
+    name: kanon-hotels
     runtime: node
     plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: DEMO_MODE
-        value: "1"
+        sync: false
       - key: PUBLIC_ORIGINS
         value: https://mohamed-d1602.github.io

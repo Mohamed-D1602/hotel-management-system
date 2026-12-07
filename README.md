@@ -121,12 +121,18 @@ src/public-routes.js       Public booking API (no login)
 data/                      SQLite database (created at runtime, git-ignored)
 ```
 
+## Database: Supabase (online) or local file
+
+The system runs on **PostgreSQL** (for example a free **Supabase** project) when the
+`DATABASE_URL` environment variable is set, and on a local SQLite file otherwise.
+Tables are created automatically on first start. Step-by-step free online setup
+(Supabase + Render): **[SETUP-ONLINE.md](SETUP-ONLINE.md)**.
+
 ## Demo for management review (free)
 
-`render.yaml` sets up a **free demo** on Render: Render → **New → Blueprint** → this repository.
-With `DEMO_MODE=1` the system loads fictional sample guests and bookings and two demo logins
-(`manager@kanon.demo`, `frontdesk@kanon.demo`, password `KanonDemo2026`). The free plan has no
-permanent disk, so the demo resets to the sample data on every restart. Share
+Set `DEMO_MODE=1` when you create the Render service (see SETUP-ONLINE.md) and the system loads fictional sample guests and bookings and two demo logins
+(`manager@kanon.demo`, `frontdesk@kanon.demo`, password `KanonDemo2026`). Use a separate Supabase project for a
+demo so sample data never mixes with real bookings. Share
 `https://<demo-address>/demo.html`: a guide with what to try and feedback questions.
 
 ## Going live

@@ -1,23 +1,12 @@
-// Database layer — SQLite via better-sqlite3.
+// Database layer: schema, seed data and shared helpers.
 // Generic multi-brand, multi-property schema. Any hotel brand can be added;
 // Kanon Hotels (Khartoum + Makkah) is seeded as the first brand.
-
-const path = require("path");
-const fs = require("fs");
-const Database = require("better-sqlite3");
+// Runs on Supabase/PostgreSQL when DATABASE_URL is set, otherwise on a local SQLite file
+// (see dbdriver.js). All database calls are async.
 const crypto = require("crypto");
+const { db } = require("./dbdriver");
 
-// Database location: set DATA_DIR env var in production (e.g. a persistent
-// disk mount like /var/data on Render) so data survives restarts and deploys.
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", "data");
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-
-const db = new Database(path.join(DATA_DIR, "hms.sqlite"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-
-// ---------------------------------------------------------------- schema
-db.exec(`
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS brands (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
@@ -127,7 +116,7 @@ CREATE TABLE IF NOT EXISTS activity_log (
 CREATE INDEX IF NOT EXISTS idx_res_property_dates
   ON reservations(property_id, check_in, check_out);
 CREATE INDEX IF NOT EXISTS idx_rooms_property ON rooms(property_id);
-`);
+`;
 
 // ---------------------------------------------------------------- helpers
 function hashPassword(password) {
@@ -148,29 +137,29 @@ function reservationCode() {
 }
 
 // ---------------------------------------------------------------- seed
-function seed() {
-  const hasBrand = db.prepare("SELECT COUNT(*) AS n FROM brands").get().n;
+async function seed() {
+  const hasBrand = (await db.prepare("SELECT COUNT(*) AS n FROM brands").get()).n;
   if (hasBrand > 0) return;
 
-  const seedTx = db.transaction(() => {
-    const brandId = db
+  const seedTx = db.transaction(async () => {
+    const brandId = (await db
       .prepare("INSERT INTO brands (name, slug) VALUES (?, ?)")
-      .run("Kanon Hotels", "kanon-hotels").lastInsertRowid;
+      .run("Kanon Hotels", "kanon-hotels")).lastInsertRowid;
 
     const insertProperty = db.prepare(`
       INSERT INTO properties (brand_id, name, city, country, address, phone, currency, timezone)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 
-    const khartoumId = insertProperty.run(
+    const khartoumId = (await insertProperty.run(
       brandId, "Kanon Hotel Khartoum", "Khartoum", "Sudan",
       "15th Street, Al-Amarat, P.O. Box 2425",
       "+249 183 59 59 59 / +249 183 59 55 55", "USD", "Africa/Khartoum"
-    ).lastInsertRowid;
+    )).lastInsertRowid;
 
-    const makkahId = insertProperty.run(
+    const makkahId = (await insertProperty.run(
       brandId, "Kanon Hotel Makkah", "Makkah", "Saudi Arabia",
       "", "", "SAR", "Asia/Riyadh"
-    ).lastInsertRowid;
+    )).lastInsertRowid;
 
     // Real Kanon Hotel Khartoum rate card (rates in USD, inclusive of service & taxes)
     const insertType = db.prepare(`
@@ -186,14 +175,14 @@ function seed() {
       ["11th Floor Deluxe", "Top-floor rooms 1101-1103 with city views", 2, 300],
     ];
     const typeByName = {};
-    khartoumTypes.forEach(t => {
-      typeByName[t[0]] = insertType.run(khartoumId, ...t).lastInsertRowid;
-    });
+    for (const t of khartoumTypes) {
+      typeByName[t[0]] = (await insertType.run(khartoumId, ...t)).lastInsertRowid;
+    }
 
-    insertType.run(khartoumId, "Kanon Suites (37th Street wing)",
+    await insertType.run(khartoumId, "Kanon Suites (37th Street wing)",
       "Spacious suites at our 37th Street, Khartoum 2 address · +249 183 58 88 88", 3, 0);
-    insertType.run(makkahId, "Standard Room", "En-suite room", 2, 0);
-    insertType.run(makkahId, "Suite", "Suite with lounge", 3, 0);
+    await insertType.run(makkahId, "Standard Room", "En-suite room", 2, 0);
+    await insertType.run(makkahId, "Suite", "Suite with lounge", 3, 0);
 
     // Starter room inventory following the real numbering pattern.
     // The hotel has 124 en-suite rooms — extend from the Rooms screen as needed.
@@ -211,64 +200,74 @@ function seed() {
     };
     for (let floor = 2; floor <= 10; floor++) {
       for (const suffix of ["01", "02", "03", "04", "05", "06", "07", "08"]) {
-        insertRoom.run(khartoumId, typeForRoom(floor, suffix), `${floor}${suffix}`, floor);
+        await insertRoom.run(khartoumId, typeForRoom(floor, suffix), `${floor}${suffix}`, floor);
       }
     }
-    ["1101", "1102", "1103"].forEach(n =>
-      insertRoom.run(khartoumId, typeByName["11th Floor Deluxe"], n, 11));
+    for (const n of ["1101", "1102", "1103"]) {
+      await insertRoom.run(khartoumId, typeByName["11th Floor Deluxe"], n, 11);
+    }
 
     // Default admin — change this password immediately after first login.
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO users (name, email, password_hash, role)
       VALUES (?, ?, ?, 'admin')`)
       .run("Administrator", "admin@kanon.example", hashPassword("admin123"));
   });
 
-  seedTx();
+  await seedTx();
   console.log("Seeded: Kanon Hotels brand, Khartoum + Makkah properties, default admin.");
 }
 
-seed();
+async function migrate() {
+  // One-time migration: earlier versions seeded the Saudi property as Jeddah.
+  await db.prepare(`
+    UPDATE properties SET name = 'Kanon Hotel Makkah', city = 'Makkah'
+    WHERE name = 'Kanon Hotel Jeddah'`).run();
 
-// One-time migration: earlier versions seeded the Saudi property as Jeddah.
-db.prepare(`
-  UPDATE properties SET name = 'Kanon Hotel Makkah', city = 'Makkah'
-  WHERE name = 'Kanon Hotel Jeddah'`).run();
-
-// One-time migration: Kanon Hotel Suites is a wing of Khartoum, not a separate branch.
-const suitesRow = db.prepare(
-  "SELECT id FROM properties WHERE name = 'Kanon Hotel Suites' AND active = 1").get();
-if (suitesRow) {
-  const kh = db.prepare(
-    "SELECT id FROM properties WHERE name = 'Kanon Hotel Khartoum'").get();
-  if (kh) {
-    db.prepare(`
-      INSERT OR IGNORE INTO room_types (property_id, name, description, capacity, base_rate)
-      VALUES (?, 'Kanon Suites (37th Street wing)',
-              'Spacious suites at our 37th Street, Khartoum 2 address · +249 183 58 88 88', 3, 0)`)
-      .run(kh.id);
+  // One-time migration: Kanon Hotel Suites is a wing of Khartoum, not a separate branch.
+  const suitesRow = await db.prepare(
+    "SELECT id FROM properties WHERE name = 'Kanon Hotel Suites' AND active = 1").get();
+  if (suitesRow) {
+    const kh = await db.prepare(
+      "SELECT id FROM properties WHERE name = 'Kanon Hotel Khartoum'").get();
+    if (kh) {
+      await db.prepare(`
+        INSERT OR IGNORE INTO room_types (property_id, name, description, capacity, base_rate)
+        VALUES (?, 'Kanon Suites (37th Street wing)',
+                'Spacious suites at our 37th Street, Khartoum 2 address · +249 183 58 88 88', 3, 0)`)
+        .run(kh.id);
+    }
+    await db.prepare("UPDATE properties SET active = 0 WHERE id = ?").run(suitesRow.id);
   }
-  db.prepare("UPDATE properties SET active = 0 WHERE id = ?").run(suitesRow.id);
+
+  // Admin password from the environment (set ADMIN_PASSWORD on the host, e.g. Render).
+  // Keeps the real password out of the public repository. Applied on every start,
+  // so changing the variable and restarting resets the admin password.
+  if (process.env.ADMIN_PASSWORD) {
+    if (process.env.ADMIN_PASSWORD.length < 10) {
+      console.warn("ADMIN_PASSWORD ignored: use at least 10 characters.");
+    } else {
+      const adminEmail = (process.env.ADMIN_EMAIL || "admin@kanon.example").toLowerCase();
+      const changed = (await db.prepare("UPDATE users SET password_hash = ? WHERE email = ? AND role = 'admin'")
+        .run(hashPassword(process.env.ADMIN_PASSWORD), adminEmail)).changes;
+      if (changed) console.log(`Admin password for ${adminEmail} set from ADMIN_PASSWORD.`);
+    }
+  }
 }
 
-// Admin password from the environment (set ADMIN_PASSWORD on the host, e.g. Render).
-// Keeps the real password out of the public repository. Applied on every start,
-// so changing the variable and restarting resets the admin password.
-if (process.env.ADMIN_PASSWORD) {
-  if (process.env.ADMIN_PASSWORD.length < 10) {
-    console.warn("ADMIN_PASSWORD ignored: use at least 10 characters.");
-  } else {
-    const adminEmail = (process.env.ADMIN_EMAIL || "admin@kanon.example").toLowerCase();
-    const changed = db.prepare("UPDATE users SET password_hash = ? WHERE email = ? AND role = 'admin'")
-      .run(hashPassword(process.env.ADMIN_PASSWORD), adminEmail).changes;
-    if (changed) console.log(`Admin password for ${adminEmail} set from ADMIN_PASSWORD.`);
-  }
+// Creates tables (core + any extra schemas from other modules), seeds and migrates.
+async function initDatabase(extraSchemas = []) {
+  await db.exec(SCHEMA);
+  for (const s of extraSchemas) await db.exec(s);
+  await seed();
+  await migrate();
+  console.log(`Database: ${db.engine === "postgres" ? "PostgreSQL (DATABASE_URL)" : "local SQLite file"}`);
 }
 
-function logActivity(propertyId, actor, action, details = "") {
-  db.prepare(`
+async function logActivity(propertyId, actor, action, details = "") {
+  await db.prepare(`
     INSERT INTO activity_log (property_id, actor, action, details)
     VALUES (?, ?, ?, ?)`).run(propertyId, actor, action, details);
 }
 
-module.exports = { db, hashPassword, verifyPassword, reservationCode, logActivity };
+module.exports = { db, hashPassword, verifyPassword, reservationCode, logActivity, initDatabase };
