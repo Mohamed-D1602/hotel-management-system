@@ -171,20 +171,35 @@ function registerReservationRoutes(app) {
     ).all(req.params.id));
     const paid = payments.reduce((s, p) => s + p.amount, 0);
     const r = (await getReservation(req.params.id));
-    res.json({ payments, paid, total: r ? r.total : 0, balance: r ? r.total - paid : 0 });
+    const prop = r ? (await db.prepare(
+      "SELECT currency, fx_rate_sdg, bank_account_name, bank_account_number FROM properties WHERE id = ?").get(r.property_id)) : null;
+    res.json({ payments, paid, total: r ? r.total : 0, balance: r ? r.total - paid : 0, property: prop });
   });
 
   app.post("/api/reservations/:id/payments", requireAuth, async (req, res) => {
     const r = (await getReservation(req.params.id));
     if (!r) return res.status(404).json({ error: "Reservation not found" });
-    const { amount, method = "cash", reference = "" } = req.body || {};
-    if (!amount || amount <= 0) return res.status(400).json({ error: "Amount must be greater than zero" });
+    const b = req.body || {};
+    const method = ["cash", "bank_transfer", "card", "other"].includes(b.method) ? b.method : "cash";
+    const reference = String(b.reference || "").slice(0, 120);
+    const given = Number(b.amount);
+    if (!(given > 0)) return res.status(400).json({ error: "Amount must be greater than zero" });
+    const prop = (await db.prepare("SELECT currency FROM properties WHERE id = ?").get(r.property_id));
+    const base = prop.currency || "USD";
+    const currency = ["USD", "SDG"].includes(b.currency) ? b.currency : base;
+    let amount = given, rate = null;
+    if (currency !== base) {
+      rate = Number(b.fx_rate);
+      if (!(rate > 0)) return res.status(400).json({ error: `Enter the exchange rate (${currency} per 1 ${base})` });
+      amount = Math.round((given / rate) * 100) / 100;
+      (await db.prepare("UPDATE properties SET fx_rate_sdg = ? WHERE id = ?").run(rate, r.property_id));
+    }
     const id = (await db.prepare(`
-      INSERT INTO payments (reservation_id, amount, method, reference)
-      VALUES (?, ?, ?, ?)`)
-      .run(r.id, amount, method, reference)).lastInsertRowid;
+      INSERT INTO payments (reservation_id, amount, method, reference, currency, amount_original, fx_rate)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(r.id, amount, method, reference, currency, given, rate)).lastInsertRowid;
     (await logActivity(r.property_id, req.user.name, "payment",
-      `${amount} received (${method}) for ${r.code}`));
+      `${given.toLocaleString()} ${currency}${rate ? ` (= ${amount} ${base} at ${rate})` : ""} received by ${method.replace("_", " ")} for ${r.code}`));
     res.status(201).json({ id });
   });
 
@@ -237,7 +252,7 @@ function registerReservationRoutes(app) {
       SELECT res.*, g.full_name AS guest_name, g.phone AS guest_phone, g.email AS guest_email,
              t.name AS room_type_name, rm.number AS room_number,
              p.name AS property_name, p.address AS property_address,
-             p.phone AS property_phone, p.currency
+             p.phone AS property_phone, p.currency, p.bank_account_name, p.bank_account_number
       FROM reservations res
       JOIN guests g ON g.id = res.guest_id
       JOIN room_types t ON t.id = res.room_type_id
@@ -259,10 +274,12 @@ function registerReservationRoutes(app) {
     const to = isDate(req.query.to) ? req.query.to : "9999-12-31";
 
     const byMethod = (await db.prepare(`
-      SELECT p.method, COUNT(*) AS count, SUM(p.amount) AS amount
+      SELECT p.method, COALESCE(p.currency, pr.currency) AS currency, COUNT(*) AS count,
+             SUM(p.amount) AS amount, SUM(COALESCE(p.amount_original, p.amount)) AS amount_original
       FROM payments p JOIN reservations r ON r.id = p.reservation_id
+      JOIN properties pr ON pr.id = r.property_id
       WHERE r.property_id = ? AND substr(p.paid_at, 1, 10) BETWEEN ? AND ?
-      GROUP BY p.method ORDER BY amount DESC`).all(pid, from, to));
+      GROUP BY p.method, COALESCE(p.currency, pr.currency) ORDER BY amount DESC`).all(pid, from, to));
 
     const totals = (await db.prepare(`
       SELECT COUNT(*) AS count, COALESCE(SUM(p.amount),0) AS amount

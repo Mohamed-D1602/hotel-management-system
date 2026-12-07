@@ -605,34 +605,98 @@ function afterCheckIn(r, roomNumber) {
   $("#ac-pay").addEventListener("click", () => { $("#modal-root").innerHTML = ""; paymentsModal(r); });
 }
 
+// How a payment reads: "250,000 SDG (≈ 104.17 USD)" or "100 USD".
+function paymentLabel(p, base) {
+  const cur = p.currency || base;
+  const given = p.amount_original ?? p.amount;
+  return cur !== base
+    ? `${Number(given).toLocaleString()} ${cur} <small class="g-meta">≈ ${Number(p.amount).toLocaleString()} ${base} @ ${Number(p.fx_rate).toLocaleString()}</small>`
+    : `${Number(given).toLocaleString()} ${cur}`;
+}
+const METHOD_LABEL = { cash: "Cash", bank_transfer: "Bank transfer", card: "Card", other: "Other",
+  mobile_money: "Mobile money" };
+
 async function paymentsModal(r) {
   const data = await api(`/api/reservations/${r.id}/payments`);
+  const prop = data.property || {};
+  const base = prop.currency || "USD";
   openModal(`Payments — ${r.code}`, `
     <p style="margin-top:0">Total ${money(data.total)} · Paid ${money(data.paid)} ·
-      <strong>Balance ${money(data.balance)}</strong></p>
+      <strong>Balance <span class="${data.balance > 0 ? "owed" : ""}">${money(data.balance)}</span></strong>
+      <span id="pay-bal-sdg" class="g-meta"></span></p>
     ${data.payments.length ? `<table style="margin-bottom:14px">
-      <thead><tr><th>Date</th><th>Amount</th><th>Method</th></tr></thead>
+      <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Ref.</th></tr></thead>
       <tbody>${data.payments.map((p) => `
-        <tr><td>${esc(p.paid_at.slice(0, 10))}</td><td>${money(p.amount)}</td><td>${esc(p.method.replace("_", " "))}</td></tr>`).join("")}
+        <tr><td>${esc(p.paid_at.slice(0, 10))}</td><td>${paymentLabel(p, base)}</td>
+          <td>${esc(METHOD_LABEL[p.method] || p.method)}</td><td>${esc(p.reference || "")}</td></tr>`).join("")}
       </tbody></table>` : `<p class="empty">No payments recorded yet.</p>`}
-    <div class="grid-2">
-      <label>Amount<input type="number" name="amount" min="0" step="0.01" required></label>
-      <label>Method
-        <select name="method">
-          <option value="cash">Cash</option><option value="card">Card</option>
-          <option value="bank_transfer">Bank transfer</option>
-          <option value="mobile_money">Mobile money</option><option value="other">Other</option>
-        </select>
-      </label>
+    <label>Paid with</label>
+    <div class="chips" id="pay-way" style="margin:-6px 0 14px">
+      <button type="button" class="chip on" data-way="usd">Dollars (USD)</button>
+      <button type="button" class="chip" data-way="sdg">Sudanese Pounds (SDG)</button>
+      <button type="button" class="chip" data-way="bank">Bank transfer</button>
     </div>
-    <label>Reference<input name="reference" placeholder="Receipt or transfer reference"></label>`,
+    <input type="hidden" name="method" value="cash"><input type="hidden" name="currency" value="USD">
+    <div id="pay-bank" class="req-msg hidden" style="margin:0 0 14px">Transfer to: <b>${esc(prop.bank_account_name || "—")}</b> · Account no. <b>${esc(prop.bank_account_number || "—")}</b>
+      <div class="chips" style="margin-top:8px">
+        <button type="button" class="chip on" data-bcur="USD">in USD</button>
+        <button type="button" class="chip" data-bcur="SDG">in SDG</button>
+      </div></div>
+    <div class="grid-2">
+      <label>Amount <span id="pay-cur">(USD)</span><input type="number" name="amount" min="0" step="0.01" required
+        value="${data.balance > 0 ? data.balance : ""}"></label>
+      <label id="pay-rate-wrap" class="hidden">Exchange rate (SDG per 1 ${esc(base)})
+        <input type="number" name="fx_rate" min="0" step="0.01" value="${prop.fx_rate_sdg || ""}" placeholder="today's rate"></label>
+    </div>
+    <p id="pay-equiv" class="g-meta" style="margin:-4px 0 10px"></p>
+    <label><span id="pay-ref-label">Receipt no.</span><input name="reference" placeholder="Receipt number"></label>`,
     async (fd, close) => {
+      if (fd.get("method") === "bank_transfer" && !String(fd.get("reference") || "").trim())
+        throw new Error("Enter the bank transfer reference");
       await api(`/api/reservations/${r.id}/payments`, {
         method: "POST",
-        body: { amount: Number(fd.get("amount")), method: fd.get("method"), reference: fd.get("reference") },
+        body: { amount: Number(fd.get("amount")), method: fd.get("method"), currency: fd.get("currency"),
+                fx_rate: Number(fd.get("fx_rate")) || null, reference: fd.get("reference") },
       });
-      close(); toast("Payment recorded");
+      close(); toast("Payment recorded"); if (state.page !== "reservations") refreshPage();
     }, "Record payment");
+
+  const m = $("#modal-root");
+  const f = (n) => $(`[name="${n}"]`, m);
+  const setCur = (cur) => {
+    f("currency").value = cur;
+    $("#pay-cur").textContent = `(${cur})`;
+    $("#pay-rate-wrap").classList.toggle("hidden", cur === base);
+    f("fx_rate").required = cur !== base;
+    const amt = f("amount");
+    if (data.balance > 0) amt.value = cur === base ? data.balance
+      : (Number(f("fx_rate").value) ? Math.round(data.balance * Number(f("fx_rate").value)) : "");
+    equiv();
+  };
+  const equiv = () => {
+    const cur = f("currency").value, rate = Number(f("fx_rate").value), amt = Number(f("amount").value);
+    $("#pay-equiv").textContent = cur !== base && rate && amt ? `= ${(Math.round(amt / rate * 100) / 100).toLocaleString()} ${base} at ${rate.toLocaleString()} SDG per ${base}` : "";
+    $("#pay-bal-sdg").textContent = rate && data.balance > 0 && cur !== base ? ` ≈ ${Math.round(data.balance * rate).toLocaleString()} SDG` : "";
+  };
+  m.querySelectorAll("[data-way]").forEach((b) => b.addEventListener("click", () => {
+    m.querySelectorAll("[data-way]").forEach((x) => x.classList.toggle("on", x === b));
+    const way = b.dataset.way;
+    f("method").value = way === "bank" ? "bank_transfer" : "cash";
+    $("#pay-bank").classList.toggle("hidden", way !== "bank");
+    $("#pay-ref-label").textContent = way === "bank" ? "Bank transfer reference" : "Receipt no.";
+    f("reference").placeholder = way === "bank" ? "Reference on the transfer slip" : "Receipt number";
+    const bcur = m.querySelector("[data-bcur].on")?.dataset.bcur || "USD";
+    setCur(way === "sdg" ? "SDG" : way === "bank" ? bcur : "USD");
+  }));
+  m.querySelectorAll("[data-bcur]").forEach((b) => b.addEventListener("click", () => {
+    m.querySelectorAll("[data-bcur]").forEach((x) => x.classList.toggle("on", x === b));
+    setCur(b.dataset.bcur);
+  }));
+  f("fx_rate").addEventListener("input", () => {
+    if (data.balance > 0 && Number(f("fx_rate").value)) f("amount").value = Math.round(data.balance * Number(f("fx_rate").value));
+    equiv();
+  });
+  f("amount").addEventListener("input", equiv);
 }
 
 async function newReservationModal() {
@@ -989,7 +1053,13 @@ async function renderProperties() {
       <label>Phone<input name="phone" value="${esc(p.phone || "")}"></label>
       <label>Currency<input name="currency" value="${esc(p.currency || "USD")}" maxlength="3"></label>
     </div>
-    <label>Timezone<input name="timezone" value="${esc(p.timezone || "UTC")}"></label>`;
+    <label>Timezone<input name="timezone" value="${esc(p.timezone || "UTC")}"></label>
+    <div class="grid-2">
+      <label>Bank account name<input name="bank_account_name" value="${esc(p.bank_account_name || "")}"></label>
+      <label>Bank account number<input name="bank_account_number" value="${esc(p.bank_account_number || "")}"></label>
+    </div>
+    <label>Exchange rate (SDG per 1 ${esc(p.currency || "USD")})<input type="number" step="0.01" min="0" name="fx_rate_sdg" value="${p.fx_rate_sdg || ""}"
+      placeholder="Updated each time a payment in SDG is taken"></label>`;
 
   $("#brand-new").addEventListener("click", () =>
     openModal("Add brand", `<label>Brand name<input name="name" required placeholder="e.g. Kanon Hotels"></label>`,
@@ -1196,6 +1266,9 @@ function confirmOnWhatsApp(b) {
     `• Rate: ${money(b.nightly_rate)} per night · total ${money(b.total)}`,
     b.extras ? `• Arranged: ${b.extras}` : "",
     ``,
+    `Payment: US Dollars or Sudanese Pounds at reception, or bank transfer to:`,
+    `${p.bank_account_name || p.name} · Account no. ${p.bank_account_number || "(ask reception)"} · reference ${b.codes[0]}`,
+    ``,
     `Please bring your passport or ID for registration. Reply here if your plans change.`,
     ``,
     `حجزك مؤكد. رقم الحجز: ${b.codes.join("، ")} · نتطلع لاستقبالك.`,
@@ -1294,7 +1367,8 @@ async function renderAccounts() {
     <div class="panel"><h3>Payments by method</h3>
       <table><thead><tr><th>Method</th><th>Payments</th><th>Amount</th></tr></thead><tbody>
         ${d.by_method.length ? d.by_method.map((m) => `
-          <tr><td>${esc(m.method.replace(/_/g, " "))}</td><td>${m.count}</td><td>${money(m.amount)}</td></tr>`).join("")
+          <tr><td>${esc(METHOD_LABEL[m.method] || m.method)} · ${esc(m.currency)}</td><td>${m.count}</td>
+            <td>${m.currency !== (currentProperty()?.currency || "USD") ? `${Number(m.amount_original).toLocaleString()} ${esc(m.currency)} <small class="g-meta">≈ ${money(m.amount)}</small>` : money(m.amount)}</td></tr>`).join("")
         : '<tr><td colspan="3" class="empty">No payments in this period.</td></tr>'}
       </tbody></table></div>
     <div class="panel"><h3>Outstanding balances</h3>
@@ -1366,9 +1440,14 @@ function editReservationModal(r) {
 // ---------------------------------------------------------------- invoice printing
 async function printInvoice(id) {
   const f = await api(`/api/reservations/${id}/folio`);
-  const rows = f.payments.map((p) => `
-    <tr><td>${esc(p.paid_at.slice(0, 10))}</td><td>${esc(p.method.replace("_", " "))}</td>
-    <td style="text-align:right">${Number(p.amount).toLocaleString()} ${esc(f.currency)}</td></tr>`).join("");
+  const rows = f.payments.map((p) => {
+    const cur = p.currency || f.currency;
+    const shown = cur !== f.currency
+      ? `${Number(p.amount_original).toLocaleString()} ${esc(cur)} <span class="muted">(= ${Number(p.amount).toLocaleString()} ${esc(f.currency)})</span>`
+      : `${Number(p.amount_original ?? p.amount).toLocaleString()} ${esc(cur)}`;
+    return `<tr><td>${esc(p.paid_at.slice(0, 10))}</td><td>${esc(METHOD_LABEL[p.method] || p.method)}${p.reference ? " · " + esc(p.reference) : ""}</td>
+    <td style="text-align:right">${shown}</td></tr>`;
+  }).join("");
   const w = window.open("", "_blank");
   w.document.write(`<!DOCTYPE html><html><head><title>Invoice ${esc(f.code)}</title>
   <style>
@@ -1403,6 +1482,9 @@ async function printInvoice(id) {
     <tr><td>Paid</td><td style="text-align:right">${Number(f.paid).toLocaleString()} ${esc(f.currency)}</td></tr>
     <tr class="grand"><td>Balance due</td><td style="text-align:right">${Number(f.balance).toLocaleString()} ${esc(f.currency)}</td></tr>
   </table>
+  ${f.bank_account_number ? `<h2>Bank transfer</h2>
+  <div class="muted">Account name: <b>${esc(f.bank_account_name || "")}</b> · Account no.: <b>${esc(f.bank_account_number)}</b><br>
+    We accept US Dollars, Sudanese Pounds and bank transfer. Please quote ${esc(f.code)} as the reference.</div>` : ""}
   <p class="muted" style="margin-top:30px">Thank you for staying with us.</p>
   <button class="noprint" onclick="window.print()" style="margin-top:16px;padding:10px 22px">Print</button>
   </body></html>`);
