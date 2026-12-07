@@ -112,6 +112,14 @@
     ].filter((l) => l !== null);
 
     const url = `https://wa.me/${HOTEL_WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`;
+    if (window.kanonSaveRequest) window.kanonSaveRequest({
+      type: "room", ref, message: lines.join("\n"),
+      data: { name, whatsapp: wa, email, nationality: $("#f-nat").value.trim(),
+              check_in: $("#f-in").value, check_out: $("#f-out").value, room: room.name, rooms,
+              adults: $("#f-adults").value, children: $("#f-children").value || "0",
+              guests: `${$("#f-adults").value} adult(s), ${$("#f-children").value || 0} child(ren)`,
+              extras: extras.join(", "), notes },
+    });
     $("#done-ref").textContent = ref;
     $("#done-link").href = url;
     $("#req-done").hidden = false;
