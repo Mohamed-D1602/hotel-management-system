@@ -115,6 +115,11 @@ async function enterApp() {
   }
   renderPropertySwitcher();
   navigate(state.page);
+  const dep = location.hash.match(/^#deposit=(\d+):(.*)$/);
+  if (dep) {
+    history.replaceState(null, "", "/admin/");
+    paymentsModal({ id: Number(dep[1]), code: decodeURIComponent(dep[2]) }).catch((e) => toast(e.message, true));
+  }
 }
 
 function renderPropertySwitcher() {
@@ -537,8 +542,7 @@ async function reservationAction(act, id, list) {
     if (act === "check-in") {
       if (r.room_id) {
         await api(`/api/reservations/${id}/check-in`, { method: "POST", body: {} });
-        refreshPage();
-        return afterCheckIn(r, r.room_number);
+        return afterCheckIn(r);
       } else {
         return assignRoomAndCheckIn(r);
       }
@@ -583,8 +587,7 @@ async function assignRoomAndCheckIn(r) {
     async (fd, close) => {
       const roomId = Number(fd.get("room_id"));
       await api(`/api/reservations/${r.id}/check-in`, { method: "POST", body: { room_id: roomId } });
-      close(); refreshPage();
-      afterCheckIn(r, pool.find((x) => x.id === roomId)?.number);
+      close(); afterCheckIn(r);
     }, "Check in");
   const sel = $('#modal-root [name="room_id"]');
   const warn = () => { $("#hk-warn").textContent = sel.selectedOptions[0]?.dataset.hk === "dirty"
@@ -592,17 +595,10 @@ async function assignRoomAndCheckIn(r) {
   sel.addEventListener("change", warn); warn();
 }
 
-// Next steps once a guest is in: registration card and deposit.
-function afterCheckIn(r, roomNumber) {
-  openModal(`Welcome, ${r.guest_name}`, `
-    <p style="margin-top:0">Checked in${roomNumber ? ` to room <b>${esc(roomNumber)}</b>` : ""}. Next:</p>
-    <div class="row-actions">
-      <a class="btn btn-primary" href="/admin/registration.html?id=${r.id}" target="_blank" rel="noopener">1 · Registration card</a>
-      <button type="button" class="btn" id="ac-pay">2 · Take a deposit</button>
-    </div>
-    <p class="g-meta">The registration card opens filled in from the booking. The guest checks the details and signs the printed copy.</p>`,
-    async (fd, close) => close(), "Done");
-  $("#ac-pay").addEventListener("click", () => { $("#modal-root").innerHTML = ""; paymentsModal(r); });
+// After check-in the registration card opens straight away (same tab, nothing to miss);
+// its "Next: take deposit" link brings staff back here with the payment form open.
+function afterCheckIn(r) {
+  location.href = `/admin/registration.html?id=${r.id}&checkin=1`;
 }
 
 // How a payment reads: "250,000 SDG (≈ 104.17 USD)" or "100 USD".
@@ -616,7 +612,7 @@ function paymentLabel(p, base) {
 const METHOD_LABEL = { cash: "Cash", bank_transfer: "Bank transfer", card: "Card", other: "Other",
   mobile_money: "Mobile money" };
 
-async function paymentsModal(r) {
+async function paymentsModal(r, justPaid = null) {
   const data = await api(`/api/reservations/${r.id}/payments`);
   const prop = data.property || {};
   const base = prop.currency || "USD";
@@ -625,10 +621,11 @@ async function paymentsModal(r) {
       <strong>Balance <span class="${data.balance > 0 ? "owed" : ""}">${money(data.balance)}</span></strong>
       <span id="pay-bal-sdg" class="g-meta"></span></p>
     ${data.payments.length ? `<table style="margin-bottom:14px">
-      <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Ref.</th></tr></thead>
+      <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Ref.</th><th></th></tr></thead>
       <tbody>${data.payments.map((p) => `
-        <tr><td>${esc(p.paid_at.slice(0, 10))}</td><td>${paymentLabel(p, base)}</td>
-          <td>${esc(METHOD_LABEL[p.method] || p.method)}</td><td>${esc(p.reference || "")}</td></tr>`).join("")}
+        <tr${p.id === justPaid ? ' style="background:var(--gold-soft)"' : ""}><td>${esc(p.paid_at.slice(0, 10))}</td><td>${paymentLabel(p, base)}</td>
+          <td>${esc(METHOD_LABEL[p.method] || p.method)}</td><td>${esc(p.reference || "")}</td>
+          <td><button type="button" class="btn btn-small${p.id === justPaid ? " btn-gold" : ""}" data-receipt="${p.id}">Receipt</button></td></tr>`).join("")}
       </tbody></table>` : `<p class="empty">No payments recorded yet.</p>`}
     <label>Paid with</label>
     <div class="chips" id="pay-way" style="margin:-6px 0 14px">
@@ -653,15 +650,28 @@ async function paymentsModal(r) {
     async (fd, close) => {
       if (fd.get("method") === "bank_transfer" && !String(fd.get("reference") || "").trim())
         throw new Error("Enter the bank transfer reference");
-      await api(`/api/reservations/${r.id}/payments`, {
+      const out = await api(`/api/reservations/${r.id}/payments`, {
         method: "POST",
         body: { amount: Number(fd.get("amount")), method: fd.get("method"), currency: fd.get("currency"),
                 fx_rate: Number(fd.get("fx_rate")) || null, reference: fd.get("reference") },
       });
-      close(); toast("Payment recorded"); if (state.page !== "reservations") refreshPage();
+      close(); refreshPage();
+      toast("Payment recorded — print the receipt for the guest");
+      paymentsModal(r, out.id);
     }, "Record payment");
 
   const m = $("#modal-root");
+  m.querySelectorAll("[data-receipt]").forEach((b) => b.addEventListener("click", () =>
+    printReceipt(r.id, Number(b.dataset.receipt)).catch((e) => toast(e.message, true))));
+  if (justPaid) {
+    const head = el(`<div class="req-msg" style="margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <span>✓ Payment recorded.</span>
+      <span style="display:flex;gap:8px"><button type="button" class="btn btn-small btn-gold" id="pr-now">Print receipt</button>
+      <button type="button" class="btn btn-small" id="pr-inv">Invoice</button></span></div>`);
+    $(".modal h3", m).after(head);
+    $("#pr-now").addEventListener("click", () => printReceipt(r.id, justPaid).catch((e) => toast(e.message, true)));
+    $("#pr-inv").addEventListener("click", () => printInvoice(r.id).catch((e) => toast(e.message, true)));
+  }
   const f = (n) => $(`[name="${n}"]`, m);
   const setCur = (cur) => {
     f("currency").value = cur;
@@ -1438,8 +1448,18 @@ function editReservationModal(r) {
 }
 
 // ---------------------------------------------------------------- invoice printing
+// Browsers block windows opened after waiting for data, so open first, fill after.
+function openPrintWindow() {
+  const w = window.open("", "_blank");
+  if (!w) { toast("Allow pop-ups for this site to print", true); return null; }
+  w.document.write('<p style="font-family:sans-serif;padding:40px;color:#555">Preparing…</p>');
+  return w;
+}
+
 async function printInvoice(id) {
-  const f = await api(`/api/reservations/${id}/folio`);
+  const w = openPrintWindow(); if (!w) return;
+  let f;
+  try { f = await api(`/api/reservations/${id}/folio`); } catch (e) { w.close(); throw e; }
   const rows = f.payments.map((p) => {
     const cur = p.currency || f.currency;
     const shown = cur !== f.currency
@@ -1448,7 +1468,7 @@ async function printInvoice(id) {
     return `<tr><td>${esc(p.paid_at.slice(0, 10))}</td><td>${esc(METHOD_LABEL[p.method] || p.method)}${p.reference ? " · " + esc(p.reference) : ""}</td>
     <td style="text-align:right">${shown}</td></tr>`;
   }).join("");
-  const w = window.open("", "_blank");
+  w.document.open();
   w.document.write(`<!DOCTYPE html><html><head><title>Invoice ${esc(f.code)}</title>
   <style>
     body { font-family: Georgia, serif; color: #1c2321; max-width: 700px; margin: 40px auto; padding: 0 20px; }
@@ -1487,6 +1507,57 @@ async function printInvoice(id) {
     We accept US Dollars, Sudanese Pounds and bank transfer. Please quote ${esc(f.code)} as the reference.</div>` : ""}
   <p class="muted" style="margin-top:30px">Thank you for staying with us.</p>
   <button class="noprint" onclick="window.print()" style="margin-top:16px;padding:10px 22px">Print</button>
+  <script>setTimeout(function(){ window.print(); }, 300);<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+// Receipt for one payment (what the guest takes away).
+async function printReceipt(resId, paymentId) {
+  const w = openPrintWindow(); if (!w) return;
+  let f;
+  try { f = await api(`/api/reservations/${resId}/folio`); } catch (e) { w.close(); throw e; }
+  const p = f.payments.find((x) => x.id === paymentId);
+  if (!p) { w.close(); return toast("Payment not found", true); }
+  const cur = p.currency || f.currency;
+  const given = Number(p.amount_original ?? p.amount).toLocaleString();
+  const paidUpTo = f.payments.filter((x) => x.id <= p.id).reduce((s, x) => s + x.amount, 0);
+  const balanceAfter = Math.max(0, f.total - paidUpTo);
+  const no = `R-${String(p.id).padStart(6, "0")}`;
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html><head><title>Receipt ${no}</title>
+  <style>
+    @page { size: A5; margin: 12mm; }
+    body { font-family: Georgia, serif; color: #0B1F3A; max-width: 520px; margin: 30px auto; padding: 0 18px; }
+    .head { text-align: center; border-bottom: 3px double #C9A45C; padding-bottom: 12px; }
+    h1 { font-size: 22px; margin: 0; letter-spacing: .04em; } .muted { color: #5A6478; font-size: 12.5px; }
+    .title { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 6px; }
+    .title b { font-size: 20px; letter-spacing: .12em; } .ar { font-family: Tahoma, sans-serif; direction: rtl; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    td { padding: 8px 4px; border-bottom: 1px solid #E3DED3; vertical-align: top; } td:first-child { color: #5A6478; width: 42%; }
+    .amount { font-size: 24px; font-weight: bold; text-align: center; border: 2px solid #0B1F3A; border-radius: 8px; padding: 12px; margin: 16px 0; }
+    .sign { display: flex; justify-content: space-between; gap: 30px; margin-top: 46px; font-size: 12.5px; }
+    .sign div { flex: 1; border-top: 1px solid #0B1F3A; padding-top: 6px; text-align: center; }
+    @media print { .noprint { display: none; } body { margin: 0 auto; } }
+  </style></head><body>
+  <div class="head"><h1>${esc(f.property_name)}</h1>
+    <div class="muted">${esc(f.property_address || "")}<br>${esc(f.property_phone || "")}</div></div>
+  <div class="title"><b>RECEIPT</b><span class="ar">إيصال استلام</span></div>
+  <div class="muted">No. ${no} · ${esc(p.paid_at.slice(0, 16).replace("T", " "))}</div>
+  <div class="amount">${given} ${esc(cur)}${cur !== f.currency ? `<div class="muted" style="font-weight:normal">= ${Number(p.amount).toLocaleString()} ${esc(f.currency)} at ${Number(p.fx_rate).toLocaleString()} ${esc(cur)} per ${esc(f.currency)}</div>` : ""}</div>
+  <table>
+    <tr><td>Received from</td><td>${esc(f.guest_name)}</td></tr>
+    <tr><td>For booking</td><td>${esc(f.code)}${f.room_number ? " · Room " + esc(f.room_number) : ""}<br><span class="muted">${esc(f.check_in)} → ${esc(f.check_out)}</span></td></tr>
+    <tr><td>Paid by</td><td>${esc(METHOD_LABEL[p.method] || p.method)}${p.method === "bank_transfer" && f.bank_account_number ? `<br><span class="muted">to ${esc(f.bank_account_name || "")} · ${esc(f.bank_account_number)}</span>` : ""}</td></tr>
+    ${p.reference ? `<tr><td>Reference</td><td>${esc(p.reference)}</td></tr>` : ""}
+    <tr><td>Stay total</td><td>${Number(f.total).toLocaleString()} ${esc(f.currency)}</td></tr>
+    <tr><td>Balance after this payment</td><td><b>${balanceAfter.toLocaleString()} ${esc(f.currency)}</b></td></tr>
+    <tr><td>Received by</td><td>${esc(state.user?.name || "")}</td></tr>
+  </table>
+  <div class="sign"><div>Cashier signature</div><div>Guest signature</div></div>
+  <p class="muted" style="text-align:center;margin-top:26px">Thank you · شكراً لكم</p>
+  <p class="noprint" style="text-align:center"><button onclick="window.print()" style="padding:10px 22px">Print</button></p>
+  <script>setTimeout(function(){ window.print(); }, 300);<\/script>
   </body></html>`);
   w.document.close();
 }

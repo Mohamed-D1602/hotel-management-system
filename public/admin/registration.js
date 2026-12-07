@@ -7,6 +7,7 @@
   const params = new URLSearchParams(location.search);
   const id = Number(params.get("id"));
   const blank = params.get("blank") === "1" || !id;
+  const fromCheckIn = params.get("checkin") === "1";
   const token = localStorage.getItem("hms_token");
 
   const status = (msg, err) => { const s = $("#status"); s.textContent = msg; s.classList.toggle("err", !!err); };
@@ -58,7 +59,7 @@
     status("Saving…");
     const r = await api(`/api/reservations/${id}/registration`, { method: "PUT", body: collect() });
     $("#reg-no").textContent = fmtReg(r.reg_no);
-    status(`Saved · Reg. No. ${fmtReg(r.reg_no)}`);
+    status(`Saved · Reg. No. ${fmtReg(r.reg_no)}${fromCheckIn ? " · next: take the deposit (top left)" : ""}`);
     return true;
   }
 
@@ -81,8 +82,14 @@
       }
       if (d.reservation.property_name) $("#h-name").textContent = d.reservation.property_name.replace(/ Khartoum$/, "");
       $("#reg-no").textContent = d.reg_no ? fmtReg(d.reg_no) : "(on save)";
-      status(d.saved ? `Reg. No. ${fmtReg(d.reg_no)} · last saved ${d.updated_at} UTC`
-                     : `New card for reservation ${d.reservation.code}: check the details and save`);
+      status(fromCheckIn ? `✓ Checked in${d.data.room_no ? " to room " + d.data.room_no : ""}. Check the details with the guest, then Save & print for signing.`
+        : d.saved ? `Reg. No. ${fmtReg(d.reg_no)} · last saved ${d.updated_at} UTC`
+                  : `New card for reservation ${d.reservation.code}: check the details and save`);
+      if (fromCheckIn) {
+        const back = document.querySelector(".tb-link");
+        back.href = `/admin/#deposit=${id}:${encodeURIComponent(d.reservation.code)}`;
+        back.textContent = "Next: take deposit →";
+      }
     })
     .catch((e) => status(e.message, true));
 
