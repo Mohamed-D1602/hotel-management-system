@@ -54,7 +54,16 @@ Then open:
 - **Staff login:** <http://localhost:3000/staff>
 - **Staff front desk:** <http://localhost:3000/admin>
 
-**Local development login:** `admin@kanon.example` / `admin123`
+**Admin password:** copy `.env.example` to a new file named `.env` (same folder as
+`server.js`) and write your password after `ADMIN_PASSWORD=`. Restart with `npm start`.
+`.env` stays on your computer and is never uploaded to GitHub.
+Without a `.env`, the development login is `admin@kanon.example` / `admin123`.
+
+**Staff passwords:** sign in to `/admin` as admin → **Settings** → **Add staff account**
+(name, email, password, role: staff / manager / admin). Each person can change their own
+password under **Settings → Change my password**.
+
+**WhatsApp number on the website:** change it in one place, `public/contact.js`.
 
 **Production:** this repository is public, so never rely on the default password.
 Set an environment variable `ADMIN_PASSWORD` (10+ characters) on the host (e.g. Render →
